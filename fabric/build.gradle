@@ -18,6 +18,7 @@ dependencies {
     implementation('dev.kizuna.meridian.healing:server') { transitive = false }
     implementation 'dev.kizuna.meridian.technique:fabric'
     implementation 'dev.kizuna.meridian.technique:server'
+    implementation 'dev.kizuna:kizuna-players-animation-mobs-addon'
     compileOnly('dev.kizuna.meridian:fabric') { transitive = false }
     implementation project(':server')
     include project(':server')

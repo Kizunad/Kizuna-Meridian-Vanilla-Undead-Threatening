@@ -65,7 +65,7 @@ definitions {
         maximum_drop: 4
         snap_radius: 2
         landing_delay_ticks: 20
-        presentation_id: "meridian_undead:leap"
+        presentation_id: "meridian_undead:undead_leap"
         ai_minimum_distance: 4
         ai_decision_ticks: 6
         failure_translation_key: "message.meridian_undead.weak_legs"
@@ -118,6 +118,10 @@ definitions {
     description: "尸丹吐气，铜色从骨缝漫上皮肉，硬接来的拳脚。"
   }
   effects {
+    at_millis: 0
+    presentation { id: "meridian_undead:undead_bronze_hide" duration: ONCE start_millis: 0 }
+  }
+  effects {
     at_millis: 500
     status_benefit {
       id: "meridian_undead:bronze_hide"
@@ -130,11 +134,261 @@ definitions {
   }
 }
 
-books { id: "meridian_undead:corpse_arts" display_name: "尸行秘录" }
+definitions {
+  id: "meridian_undead:moon_bow"
+  version: 1
+  category: BUFF
+  minimum_realm: WANDERING_QI
+  innate: true
+  innate_unlock {
+    opened_meridian_tags: "meridian_undead:trunk"
+  }
+  slots {
+    id: "pearl"
+    module: ORGAN
+    kind: "meridian_undead:corpse_pearl"
+    minimum_count: 1
+    maximum_count: 1
+  }
+  cost {}
+  phases {
+    warmup_millis: 2000
+    active_millis: 0
+    recovery_millis: 0
+    interruptible_by_damage: true
+  }
+  cooldown_millis: 60000
+  presentation {
+    icon_id: "meridian_undead:moon_bow"
+    display_name: "拜月"
+    description: "夜里露天站定，仰头把尸丹吐向月亮：丹里慢慢攒元，烂掉的皮肉长回一些。"
+  }
+  effects {
+    at_millis: 0
+    presentation { id: "meridian_undead:undead_moon_bow" duration: ONCE start_millis: 0 }
+  }
+  effects {
+    at_millis: 2000
+    status_benefit {
+      id: "meridian_undead:moon_bathing"
+      duration_millis: 20000
+      color_rgb: 12371643
+      plain {
+        movement_speed_multiplier: 0
+      }
+    }
+  }
+  movement_speed_multiplier: 0
+}
+
+definitions {
+  id: "meridian_undead:throttle"
+  version: 1
+  category: ATTACK
+  minimum_realm: TRUE_QI
+  innate: true
+  innate_unlock {
+    opened_meridian_tags: "meridian_undead:trunk"
+    opened_meridian_tags: "meridian_undead:left_arm"
+    opened_meridian_tags: "meridian_undead:right_arm"
+    opened_meridian_tags: "meridian_undead:left_leg"
+    opened_meridian_tags: "meridian_undead:right_leg"
+    opened_meridian_tags: "meridian_undead:head"
+  }
+  slots {
+    id: "pearl"
+    module: ORGAN
+    kind: "meridian_undead:corpse_pearl"
+    minimum_count: 1
+    maximum_count: 1
+  }
+  cost {
+    qi {
+      slot_id: "pearl"
+      amount { value: 1 unit: QI }
+      phase: FREE
+      matching: ANY_ATTRIBUTE_AT_LEAST_PHASE
+      distribution: EACH
+    }
+  }
+  phases {
+    warmup_millis: 700
+    active_millis: 0
+    recovery_millis: 1200
+    interruptible_by_damage: true
+  }
+  cooldown_millis: 12000
+  presentation {
+    icon_id: "meridian_undead:throttle"
+    display_name: "掐"
+    description: "两手掐住脖子不放：被掐的人走不动、跳不起，每口气都吃一道尸气。"
+  }
+  effects {
+    at_millis: 0
+    presentation { id: "meridian_undead:undead_throttle" duration: ONCE start_millis: 0 }
+  }
+  effects {
+    at_millis: 700
+    limb_strike {
+      shape: SINGLE_TARGET
+      facing: STRIKE_FORWARD
+      distance { value: 3 unit: METER }
+      angle { value: 60 unit: DEGREE }
+      multiplier { value: 0.7 unit: RATIO }
+      maximum_targets: 1
+      cast_target_limit: 1
+      arm: BOTH_ARMS
+      damage_type_id: "meridian_undead:throttle"
+      knockback_kind: NONE
+      knockback { value: 0 unit: RATIO }
+      knockback_when_blocked: false
+      last_strike: true
+      dedup_group: "throttle"
+      fixed_part_id: "neck"
+    }
+  }
+  movement_speed_multiplier: 0
+}
+
+definitions {
+  id: "meridian_undead:inhale"
+  version: 1
+  category: ATTACK
+  minimum_realm: TRUE_QI
+  innate: true
+  innate_unlock {
+    opened_meridian_tags: "meridian_undead:trunk"
+    opened_meridian_tags: "meridian_undead:left_arm"
+    opened_meridian_tags: "meridian_undead:right_arm"
+    opened_meridian_tags: "meridian_undead:left_leg"
+    opened_meridian_tags: "meridian_undead:right_leg"
+    opened_meridian_tags: "meridian_undead:head"
+  }
+  slots {
+    id: "pearl"
+    module: ORGAN
+    kind: "meridian_undead:corpse_pearl"
+    minimum_count: 1
+    maximum_count: 1
+  }
+  cost {
+    qi {
+      slot_id: "pearl"
+      amount { value: 4 unit: QI }
+      phase: FREE
+      matching: ANY_ATTRIBUTE_AT_LEAST_PHASE
+      distribution: EACH
+    }
+  }
+  phases {
+    warmup_millis: 1000
+    active_millis: 0
+    recovery_millis: 0
+    interruptible_by_damage: true
+  }
+  cooldown_millis: 15000
+  presentation {
+    icon_id: "meridian_undead:inhale"
+    display_name: "吸"
+    description: "凑到面前张嘴一吸，把活人肺里的生气抽过来，进自己的尸丹。"
+  }
+  effects {
+    at_millis: 0
+    presentation { id: "meridian_undead:undead_inhale" duration: ONCE start_millis: 0 }
+  }
+  movement_speed_multiplier: 0
+}
+
+definitions {
+  id: "meridian_undead:corpse_venom"
+  version: 1
+  category: ATTACK
+  minimum_realm: TRUE_QI
+  innate: true
+  innate_unlock {
+    opened_meridian_tags: "meridian_undead:trunk"
+    opened_meridian_tags: "meridian_undead:left_arm"
+    opened_meridian_tags: "meridian_undead:right_arm"
+    opened_meridian_tags: "meridian_undead:left_leg"
+    opened_meridian_tags: "meridian_undead:right_leg"
+    opened_meridian_tags: "meridian_undead:head"
+  }
+  slots {
+    id: "pearl"
+    module: ORGAN
+    kind: "meridian_undead:corpse_pearl"
+    minimum_count: 1
+    maximum_count: 1
+  }
+  cost {
+    qi {
+      slot_id: "pearl"
+      amount { value: 3 unit: QI }
+      phase: FREE
+      matching: ANY_ATTRIBUTE_AT_LEAST_PHASE
+      distribution: EACH
+    }
+  }
+  phases {
+    warmup_millis: 800
+    active_millis: 0
+    recovery_millis: 400
+    interruptible_by_damage: true
+  }
+  cooldown_millis: 15000
+  presentation {
+    icon_id: "meridian_undead:corpse_venom"
+    display_name: "尸毒"
+    description: "指甲抓出一道口子，尸毒留在伤处：一阵子长不好，治也只治得了一半。"
+  }
+  effects {
+    at_millis: 0
+    presentation { id: "meridian_undead:undead_corpse_venom" duration: ONCE start_millis: 0 }
+  }
+  effects {
+    at_millis: 800
+    limb_strike {
+      shape: SINGLE_TARGET
+      facing: STRIKE_FORWARD
+      distance { value: 3 unit: METER }
+      angle { value: 60 unit: DEGREE }
+      multiplier { value: 0.7 unit: RATIO }
+      maximum_targets: 1
+      cast_target_limit: 1
+      arm: FRONT_ARM
+      damage_type_id: "meridian_undead:corpse_venom"
+      knockback_kind: NONE
+      knockback { value: 0 unit: RATIO }
+      knockback_when_blocked: false
+      last_strike: true
+      dedup_group: "corpse_venom"
+    }
+  }
+  movement_speed_multiplier: 0.4
+}
+
+books {
+  id: "meridian_undead:corpse_arts"
+  display_name: "尸行秘录"
+  arm_rules {
+    ignore_held_items: true
+    require_grounded: true
+    base_damage { value: 3 unit: DAMAGE_POINT }
+  }
+}
 volumes {
   id: "meridian_undead:corpse_movement"
   book_id: "meridian_undead:corpse_arts"
   display_name: "腾挪卷"
   techniques { id: "meridian_undead:leap" version: 1 }
   techniques { id: "meridian_undead:bronze_hide" version: 1 }
+  techniques { id: "meridian_undead:moon_bow" version: 1 }
+}
+volumes {
+  id: "meridian_undead:corpse_middle"
+  book_id: "meridian_undead:corpse_arts"
+  display_name: "擒噬卷"
+  techniques { id: "meridian_undead:throttle" version: 1 }
+  techniques { id: "meridian_undead:inhale" version: 1 }
+  techniques { id: "meridian_undead:corpse_venom" version: 1 }
 }

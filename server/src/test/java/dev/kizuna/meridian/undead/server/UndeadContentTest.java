@@ -59,24 +59,30 @@ public final class UndeadContentTest {
     }
 
     @Test
-    public void corpseScrollCatalogCreatesOneUndroppedVolumeForItsInnateArts() throws IOException {
-        // 从尸修自己的安装资源读取卷，检查成员、掉落声明及默认注册的物品身份。
+    public void corpseScrollCatalogCreatesTwoUndroppedVolumesForItsInnateArts() throws IOException {
+        // 从尸修自己的安装资源读取卷，检查两卷的成员、掉落声明及默认注册的物品身份。
         Path catalogPath = Path.of("..", "fabric", "src", "main", "resources", "data",
                 UndeadContent.NAMESPACE, "technique_catalog.txtpb");
         var undeadCatalog = TechniqueCatalogManifest.parseText(catalogPath.toString(), Files.readString(catalogPath));
-        var volume = undeadCatalog.getVolumesList().stream()
-                .filter(item -> item.getId().equals("meridian_undead:corpse_movement"))
-                .findFirst().orElseThrow();
-
-        assertEquals("meridian_undead:corpse_arts", volume.getBookId());
-        assertEquals(List.of("meridian_undead:leap", "meridian_undead:bronze_hide"),
-                volume.getTechniquesList().stream().map(TechniqueReference::getId).toList());
-        assertEquals(0, volume.getScrollDropsCount());
-        assertTrue(TechniqueScrollCatalog.hasScrollItem(volume));
+        var volumes = Map.of(
+                "meridian_undead:corpse_movement",
+                List.of("meridian_undead:leap", "meridian_undead:bronze_hide", "meridian_undead:moon_bow"),
+                "meridian_undead:corpse_middle",
+                List.of("meridian_undead:throttle", "meridian_undead:inhale", "meridian_undead:corpse_venom"));
+        for (var expected : volumes.entrySet()) {
+            var volume = undeadCatalog.getVolumesList().stream()
+                    .filter(item -> item.getId().equals(expected.getKey()))
+                    .findFirst().orElseThrow();
+            assertEquals("meridian_undead:corpse_arts", volume.getBookId());
+            assertEquals(expected.getValue(),
+                    volume.getTechniquesList().stream().map(TechniqueReference::getId).toList());
+            assertEquals(0, volume.getScrollDropsCount());
+            assertTrue(TechniqueScrollCatalog.hasScrollItem(volume));
+        }
 
         var source = new TechniqueCatalogSource("undead", addons(), undeadCatalog);
         var scrollCatalog = new TechniqueScrollCatalog(List.of(source));
-        assertEquals(List.of("meridian_undead:corpse_movement_scroll"),
+        assertEquals(List.of("meridian_undead:corpse_movement_scroll", "meridian_undead:corpse_middle_scroll"),
                 scrollCatalog.registrationOrder().stream().map(TechniqueScrollCatalog.Scroll::itemId).toList());
     }
 

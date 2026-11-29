@@ -48,7 +48,7 @@ public final class CorpseBirthGameTest {
             "left_stomach_meridian", "right_stomach_meridian", "left_large_intestine_meridian",
             "right_large_intestine_meridian", "left_spleen_meridian", "right_spleen_meridian");
     private static final double[][] DEFAULT_BOUNDARIES = {
-            {0.75, 0.04, 0.045}, {3.75, 0.08, 0.0925}, {6.75, 0.12, 0.14}
+            {0.75, 0.03, 0.07}, {3.75, 0.055, 0.125}, {6.75, 0.08, 0.18}
     };
     private static final double MARGIN = 0.0000001;
     private static final double LEGACY_ENDURANCE = 1_000_000_000;

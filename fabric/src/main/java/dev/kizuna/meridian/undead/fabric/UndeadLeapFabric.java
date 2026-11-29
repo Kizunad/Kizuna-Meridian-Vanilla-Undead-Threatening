@@ -134,7 +134,8 @@ public final class UndeadLeapFabric {
             return;
         }
         if (!mob.isAlive() || !mob.onGround() || mob.isNoAi() || mob.isInWater() || sunlightBlocksLeap(mob)
-                || !TechniqueFabric.running() || !directs(mob) || UndeadFabric.shouldPrioritizeBronzeHide(mob, level)) {
+                || !TechniqueFabric.running() || !directs(mob) || UndeadFabric.shouldPrioritizeBronzeHide(mob, level)
+                || CorpseForms.holding(mob)) {
             return;
         }
         TechniqueService service = TechniqueFabric.service();
@@ -378,6 +379,11 @@ public final class UndeadLeapFabric {
         if (actor != null) {
             TechniqueLeaps.unlockDirectedActions(actor);
         }
+    }
+
+    /** 纵还在起手、飞行或落空后的僵直里，别的式不插进来。 */
+    static boolean busy(Mob mob) {
+        return PENDING.containsKey(mob.getUUID()) || recovering(mob);
     }
 
     private static boolean recovering(Mob mob) {

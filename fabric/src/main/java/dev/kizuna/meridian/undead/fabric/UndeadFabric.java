@@ -117,6 +117,8 @@ public final class UndeadFabric implements ModInitializer, TechniqueAddonCostEnt
         VanillaDamageFabric.registerDamageObserver(UndeadFabric::observeDamage);
         TechniqueFabric.SERVICE_STARTED.register(service -> service.addCastCheck(UndeadFabric::checkCast));
         UndeadInspect.register();
+        CorpseEffects.initialize();
+        CorpseForms.register();
         UndeadLeapFabric.initialize();
         NightVisits.register();
     }
@@ -142,6 +144,10 @@ public final class UndeadFabric implements ModInitializer, TechniqueAddonCostEnt
         var nextTemplate = UndeadContent.bundle(next.physiology()).getTemplates(0);
         config = next;
         template = nextTemplate;
+    }
+
+    static MinecraftServer server() {
+        return currentServer;
     }
 
     public static double healingMultiplier() {
@@ -306,7 +312,7 @@ public final class UndeadFabric implements ModInitializer, TechniqueAddonCostEnt
         return Optional.empty();
     }
 
-    private static boolean isDirectSunlight(LivingEntity entity) {
+    static boolean isDirectSunlight(LivingEntity entity) {
         if (entity.level().isClientSide()) {
             return false;
         }

@@ -18,7 +18,7 @@ import net.minecraft.world.entity.monster.zombie.Zombie;
 public final class CorpseVanillaGameTest {
     private static final int WOUND = 8;
     private static final int FALL_HEIGHT = 8;
-    private static final int NOON = 6000;
+    private static final String NOON = "meridian_undead_test:noon";
     private static final int SUN_TICKS = 100;
     private static final int TIMEOUT = 140;
     private static final double EPSILON = 0.0001;
@@ -48,9 +48,9 @@ public final class CorpseVanillaGameTest {
         test.succeed();
     }
 
-    @GameTest(maxTicks = TIMEOUT)
+    // 日晒要看着 5 秒，放进固定正午的测试环境：默认批次里有别的用例把钟拨到夜里。
+    @GameTest(environment = NOON, maxTicks = TIMEOUT)
     public void sunFireHurtsZombieButSpareHusk(GameTestHelper test) {
-        test.setTime(NOON);
         var zombie = spawn(test, EntityTypes.ZOMBIE);
         var husk = spawn(test, EntityTypes.HUSK);
         zombie.setNoAi(true /* noAi */);

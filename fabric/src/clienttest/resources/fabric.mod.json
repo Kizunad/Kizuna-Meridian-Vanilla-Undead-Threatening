@@ -9,7 +9,8 @@
       "dev.kizuna.meridian.undead.fabric.CorpseSwordClientTest",
       "dev.kizuna.meridian.undead.fabric.UndeadEggsClientTest",
       "dev.kizuna.meridian.ui.client.CorpseScrollClientTest",
-      "dev.kizuna.meridian.undead.fabric.UndeadLeapClientTest"
+      "dev.kizuna.meridian.undead.fabric.UndeadLeapClientTest",
+      "dev.kizuna.meridian.undead.fabric.UndeadFormsClientTest"
     ]
   },
   "depends": {"meridian_undead": "*"}
