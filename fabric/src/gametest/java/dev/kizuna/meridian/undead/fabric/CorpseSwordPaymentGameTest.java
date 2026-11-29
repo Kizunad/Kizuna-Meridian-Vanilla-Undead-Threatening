@@ -40,7 +40,8 @@ public final class CorpseSwordPaymentGameTest {
     private static final String COATING = "meridian_piglin_sword:gold_caked";
     private static final double DYING = 0.25;
     private static final int SPLASH_PRICE = 4;
-    private static final int WIND_PRICE = 3;
+    // 流金剑「绕」的真元随数值平衡 C 组从 3 降到 2（BALANCE-TASK.md）。
+    private static final int WIND_PRICE = 2;
     private static final int AI_TIMEOUT = 160;
     private static final int MELEE_RANGE = 2;
     private static final BlockPos START = new BlockPos(SPAWN, SPAWN, SPAWN);
@@ -67,7 +68,7 @@ public final class CorpseSwordPaymentGameTest {
             var request = cast.orElseThrow().active().getRequest();
             test.assertTrue(request.getTechnique().getId().equals(WIND)
                     && request.getTargetId().equals(target.getStringUUID()), "实际起式或目标错误 " + request);
-            test.assertTrue(balance == birthQi - WIND_PRICE, "绕应从尸丹扣三元，起手后余 " + balance);
+            test.assertTrue(balance == birthQi - WIND_PRICE, "绕应从尸丹扣 " + WIND_PRICE + " 元，起手后余 " + balance);
             assertEmptyChannels(test, after);
         });
     }
