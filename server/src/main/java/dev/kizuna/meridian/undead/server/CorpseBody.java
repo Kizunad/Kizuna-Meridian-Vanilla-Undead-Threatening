@@ -34,11 +34,11 @@ public final class CorpseBody {
         return hp < maximum * DEATH_HP_RATIO;
     }
 
-    public static BodySnapshot born(BodyTemplate template, String bodyId, TimeCursor now, CorpseRank rank) {
+    public static BodySnapshot born(BodyTemplate template, String bodyId, TimeCursor now, UndeadRank rank) {
         return born(template, bodyId, now, rank, CorpsePhysiology.DEFAULT);
     }
 
-    public static BodySnapshot born(BodyTemplate template, String bodyId, TimeCursor now, CorpseRank rank,
+    public static BodySnapshot born(BodyTemplate template, String bodyId, TimeCursor now, UndeadRank rank,
                                     CorpsePhysiology physiology) {
         var vitality = VitalityState.newBuilder()
                 .setAgeSeconds(HumanBirth.INITIAL_AGE_YEARS * HumanBirth.SECONDS_PER_YEAR)
@@ -53,7 +53,7 @@ public final class CorpseBody {
                 .setId(bodyId)
                 .setTemplate(template.getReference())
                 .setStructure(structure)
-                .setRealm(rank.realm)
+                .setRealm(rank.realm())
                 .setSettledAt(now)
                 .setVitality(vitality);
         addHealthyParts(body, structure, rank);
@@ -61,31 +61,31 @@ public final class CorpseBody {
         return body.build();
     }
 
-    private static BodyStructure birthStructure(BodyStructure template, CorpseRank rank) {
+    private static BodyStructure birthStructure(BodyStructure template, UndeadRank rank) {
         var structure = template.toBuilder();
         for (var channel : structure.getMeridiansBuilderList()) {
             if (rank.opens(channel.getId())) {
                 channel.setLumenVolume(channel.getLumenVolume() + HumanOpening.LUMEN_VOLUME_GAIN);
             }
         }
-        structure.getOrgansBuilderList().stream().filter(organ -> organ.getId().equals(UndeadContent.PEARL))
-                .findFirst().orElseThrow().setVolumeCapacity(rank.capacity / QiDensity.FREE);
+        structure.getOrgansBuilderList().stream().filter(organ -> organ.getId().equals(rank.organ()))
+                .findFirst().orElseThrow().setVolumeCapacity(rank.capacity() / QiDensity.FREE);
         return structure.build();
     }
 
-    private static QiInventory pearlBuffer(CorpseRank rank) {
-        if (rank.startingQi == 0) {
+    private static QiInventory pearlBuffer(UndeadRank rank) {
+        if (rank.startingQi() == 0) {
             return EMPTY;
         }
         var entry = Qi.newBuilder()
                 .setAttribute("meridian:none")
                 .setDensity(QiDensity.FREE)
-                .setAmount(rank.startingQi)
+                .setAmount(rank.startingQi())
                 .build();
         return QiInventory.newBuilder().addEntries(entry).build();
     }
 
-    private static void addHealthyParts(BodySnapshot.Builder body, BodyStructure structure, CorpseRank rank) {
+    private static void addHealthyParts(BodySnapshot.Builder body, BodyStructure structure, UndeadRank rank) {
         // 各账户上限来自尸身图纸，包括腹部新增的尸丹。
         for (var part : structure.getPartsList()) {
             body.addPartStatesBuilder()
@@ -107,14 +107,14 @@ public final class CorpseBody {
         }
     }
 
-    private static QiInventory pearlBufferFor(OrganDefinition organ, CorpseRank rank) {
-        if (organ.getId().equals(UndeadContent.PEARL)) {
+    private static QiInventory pearlBufferFor(OrganDefinition organ, UndeadRank rank) {
+        if (organ.getId().equals(rank.organ())) {
             return pearlBuffer(rank);
         }
         return EMPTY;
     }
 
-    private static void addEmptyChannels(BodySnapshot.Builder body, BodyStructure structure, CorpseRank rank) {
+    private static void addEmptyChannels(BodySnapshot.Builder body, BodyStructure structure, UndeadRank rank) {
         // 出生既不向区域取元，也不在管腔或外壁生成天然库存。
         for (var meridian : structure.getMeridiansList()) {
             body.addMeridianStatesBuilder()

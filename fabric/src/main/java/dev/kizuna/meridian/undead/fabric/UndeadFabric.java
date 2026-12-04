@@ -79,6 +79,7 @@ public final class UndeadFabric implements ModInitializer, TechniqueAddonCostEnt
     public void registerPayers(TechniqueAddonCostPayers payers) {
         // 尸身照常绑定已开经脉，起手所需的真元由尸丹提供。
         payers.registerQiPaymentOrgan(UndeadContent.TEMPLATE_ID, UndeadContent.PEARL);
+        payers.registerQiPaymentOrgan(UndeadContent.BONES_TEMPLATE_ID, UndeadContent.SOUL_FLAME);
     }
 
     @Override
@@ -121,6 +122,7 @@ public final class UndeadFabric implements ModInitializer, TechniqueAddonCostEnt
         CorpseForms.register();
         UndeadLeapFabric.initialize();
         NightVisits.register();
+        BonesFabric.register();
     }
 
     private static void registerZombification() {
@@ -141,7 +143,7 @@ public final class UndeadFabric implements ModInitializer, TechniqueAddonCostEnt
 
     static void reloadConfig(Path path) {
         var next = CorpseConfig.load(path);
-        var nextTemplate = UndeadContent.bundle(next.physiology()).getTemplates(0);
+        var nextTemplate = UndeadContent.template(UndeadContent.bundle(next.physiology()), UndeadContent.TEMPLATE_ID);
         config = next;
         template = nextTemplate;
     }

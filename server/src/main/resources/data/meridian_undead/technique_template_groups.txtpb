@@ -3,3 +3,7 @@ additions {
   group_id: "human:humanoid"
   members { id: "meridian_undead:corpse" version: 1 }
 }
+additions {
+  group_id: "human:humanoid"
+  members { id: "meridian_undead:bones" version: 1 }
+}

@@ -1,0 +1,24 @@
+# 骨身（骷髅一系）。修改后执行 /reload。
+# 成年个体是否使用骨身。骷髅没有幼体。
+skeleton = true
+stray = true
+bogged = true
+parched = true
+wither_skeleton = true
+
+# 自然生成时掷道行：按当地难度在 0.75 到 6.75 之间线性插值。同一端点的两种几率相加至多为 1。
+# 刷怪笼、刷怪蛋、命令、结构自带的一律是枯骨。
+white_chance_min = 0.03
+white_chance_max = 0.08
+jade_chance_min = 0.04
+jade_chance_max = 0.10
+
+# 骨吃伤按种类的倍数：怕砸，不怕砍，箭和刺从肋骨缝里穿过去。其余种类照常。
+blunt_multiplier = 1.5
+cutting_multiplier = 0.8
+piercing_multiplier = 0.5
+
+# 相对健康成人。魂丝（肌肉）的耐力、恢复半衰期及寿命在出生或读回身体时应用。骷髅不自然回血，没有回血倍率。
+muscle_endurance_multiplier = 2.0
+muscle_recovery_multiplier = 1.0
+lifespan_multiplier = 2.0

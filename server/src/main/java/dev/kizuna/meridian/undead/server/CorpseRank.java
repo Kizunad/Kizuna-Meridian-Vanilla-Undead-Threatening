@@ -4,7 +4,7 @@ import dev.kizuna.meridian.human.server.HumanOpening;
 import dev.kizuna.meridian.protocol.pb.BodyMessages.Realm;
 import java.util.Map;
 
-public enum CorpseRank {
+public enum CorpseRank implements UndeadRank {
     WHITE("白僵", Realm.WANDERING_QI, 10, 0),
     BLACK("黑僵", Realm.WANDERING_QI, 20, 10),
     HAIRY("毛僵", Realm.TRUE_QI, 40, 20);
@@ -33,7 +33,28 @@ public enum CorpseRank {
         return label;
     }
 
-    boolean opens(String id) {
+    @Override
+    public Realm realm() {
+        return realm;
+    }
+
+    @Override
+    public String organ() {
+        return UndeadContent.PEARL;
+    }
+
+    @Override
+    public double capacity() {
+        return capacity;
+    }
+
+    @Override
+    public double startingQi() {
+        return startingQi;
+    }
+
+    @Override
+    public boolean opens(String id) {
         return switch (this) {
             case WHITE -> false;
             case BLACK -> CHANNEL_TAGS.containsKey(id) && !id.equals("du");
