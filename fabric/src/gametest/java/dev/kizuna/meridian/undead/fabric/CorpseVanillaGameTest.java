@@ -5,7 +5,13 @@ import static dev.kizuna.meridian.undead.fabric.CorpseTestBodies.*;
 import dev.kizuna.meridian.humanoid.fabric.HumanoidEntityAccess;
 import dev.kizuna.meridian.protocol.pb.BodyMessages.PartState;
 import dev.kizuna.meridian.protocol.pb.HealthMessages.DamageKind;
+import dev.kizuna.meridian.protocol.HealthHostProtobuf;
+import dev.kizuna.meridian.protocol.pb.HealthHostMessages.HealthHostRequest;
+import dev.kizuna.meridian.server.BodyHealthHost;
+import java.util.List;
+import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -13,7 +19,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
 import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.item.ItemStack;
 
 public final class CorpseVanillaGameTest {
     private static final int WOUND = 8;
@@ -61,6 +70,44 @@ public final class CorpseVanillaGameTest {
             test.assertTrue(!husk.isOnFire() && hp(husk) == healthy, "尸壳受到日晒火伤");
             test.succeed();
         });
+    }
+
+    // 骷髅五族登记成物种后只归 Humanoid 宿主认领。本仓 GameTest 装着全部正式的身体宿主（Human、Humanoid）
+    // 和 Damage、Healing：每族先数一遍认领的宿主，再挨一刀、晒到着火，伤害同步不能因为双认领被拒。
+    @GameTest(environment = NOON, maxTicks = TIMEOUT)
+    public void skeletonsStruckAndSunlitHaveExactlyOneHealthHost(GameTestHelper test) {
+        var kinds = List.<EntityType<? extends AbstractSkeleton>>of(EntityTypes.SKELETON, EntityTypes.STRAY,
+                EntityTypes.BOGGED, EntityTypes.WITHER_SKELETON, EntityTypes.PARCHED);
+        var hosts = FabricLoader.getInstance().getEntrypoints("meridian_health_host", BodyHealthHost.class);
+        List<AbstractSkeleton> mobs = kinds.stream().<AbstractSkeleton>map(type -> {
+            AbstractSkeleton mob = test.spawn(type, SPAWN, SPAWN, SPAWN);
+            mob.setNoAi(true /* noAi */);
+            mob.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+            body(mob);
+            long claims = hosts.stream().filter(host -> claims(host, mob)).count();
+            test.assertTrue(claims == 1, type + " 被 " + claims + " 个身体宿主认领");
+            double before = hp(mob);
+            mob.hurtServer(test.getLevel(), mob.damageSources().generic(), WOUND);
+            test.assertTrue(hp(mob) < before, type + " 挨打没有伤到身体");
+            return mob;
+        }).toList();
+        test.runAfterDelay(SUN_TICKS, () -> {
+            for (var mob : mobs) {
+                boolean burns = mob.getType() == EntityTypes.SKELETON || mob.getType() == EntityTypes.STRAY
+                        || mob.getType() == EntityTypes.BOGGED;
+                test.assertTrue(mob.isOnFire() == burns, mob.getType() + " 日晒着火不符：" + mob.isOnFire());
+                test.assertTrue(hosts.stream().filter(host -> claims(host, mob)).count() == 1,
+                        mob.getType() + " 晒过以后认领的宿主不是一个");
+            }
+            test.succeed();
+        });
+    }
+
+    private static boolean claims(BodyHealthHost host, LivingEntity mob) {
+        var request = HealthHostRequest.newBuilder().setProtocolVersion(1).setRequestId(UUID.randomUUID().toString())
+                .setSubjectId(mob.getStringUUID()).setInspect(true).build();
+        var response = HealthHostProtobuf.decodeResponse(host.exchange(HealthHostProtobuf.encodeRequest(request)));
+        return !response.hasUnbound();
     }
 
     @GameTest
