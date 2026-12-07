@@ -15,9 +15,9 @@ import net.minecraft.world.entity.EntityType;
 import org.tomlj.Toml;
 import org.tomlj.TomlTable;
 
-/** 骨身配置：哪几种骷髅用骨身、自然生成掷道行、骨吃伤倍数、魂丝耐力和寿命。 */
+/** 骨身配置：哪几种骷髅用骨身、自然生成掷道行、骨吃伤倍数、魂丝耐力和寿命、聚阴和日晒的速率。 */
 record BonesConfig(Set<EntityType<?>> enabled, CorpseConfig.Chances chances, Map<DamageKind, Double> kindMultipliers,
-                   CorpsePhysiology physiology) {
+                   CorpsePhysiology physiology, double shadeQiPerSecond, double sunReleasePerSecond) {
     private static final String FILE = "meridian-undead-bones.toml";
     private static final Map<String, DamageKind> KIND_KEYS = Map.of(
             "blunt_multiplier", DamageKind.BLUNT,
@@ -25,6 +25,9 @@ record BonesConfig(Set<EntityType<?>> enabled, CorpseConfig.Chances chances, Map
             "piercing_multiplier", DamageKind.PIERCING);
     private static final Set<String> CHANCE_KEYS = Set.of("white_chance_min", "white_chance_max",
             "jade_chance_min", "jade_chance_max");
+    private static final String SHADE = "shade_qi_per_second";
+    private static final String SUN = "sun_release_per_second";
+    private static final Set<String> FLAME_KEYS = Set.of(SHADE, SUN);
     private static final Set<String> BODY_KEYS = Set.of("muscle_endurance_multiplier", "muscle_recovery_multiplier",
             "lifespan_multiplier");
 
@@ -70,7 +73,12 @@ record BonesConfig(Set<EntityType<?>> enabled, CorpseConfig.Chances chances, Map
                     number(table, packaged, "muscle_recovery_multiplier"),
                     NO_NATURAL_HEALING,
                     number(table, packaged, "lifespan_multiplier"));
-            return new BonesConfig(Set.copyOf(enabled), chances, Map.copyOf(kinds), physiology);
+            double shade = number(table, packaged, SHADE);
+            double sun = number(table, packaged, SUN);
+            if (shade < 0 || sun < 0) {
+                throw new IllegalArgumentException(SHADE + " 和 " + SUN + " 不能为负");
+            }
+            return new BonesConfig(Set.copyOf(enabled), chances, Map.copyOf(kinds), physiology, shade, sun);
         } catch (IOException failure) {
             throw new UncheckedIOException("读写骨身配置失败：" + path, failure);
         }
@@ -103,7 +111,7 @@ record BonesConfig(Set<EntityType<?>> enabled, CorpseConfig.Chances chances, Map
         }
         for (String key : table.keySet()) {
             if (!BonesFabric.SPECIES.containsValue(key) && !CHANCE_KEYS.contains(key)
-                    && !KIND_KEYS.containsKey(key) && !BODY_KEYS.contains(key)) {
+                    && !KIND_KEYS.containsKey(key) && !BODY_KEYS.contains(key) && !FLAME_KEYS.contains(key)) {
                 throw new IllegalArgumentException(origin + " 包含未知骨身开关：" + key);
             }
         }

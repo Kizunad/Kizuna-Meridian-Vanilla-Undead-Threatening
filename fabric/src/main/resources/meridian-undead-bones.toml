@@ -22,3 +22,9 @@ piercing_multiplier = 0.5
 muscle_endurance_multiplier = 2.0
 muscle_recovery_multiplier = 1.0
 lifespan_multiplier = 2.0
+
+# 聚阴（占位）：亮度 0 时魂火每秒从所在区域取走的元；亮度 1 到 7 线性降到它的两成，8 以上不取。
+# 每 5 秒结一次，元从区域真扣，死时还回去。只有主世界有区域。
+shade_qi_per_second = 0.1
+# 日晒（占位）：着了太阳火时魂火每秒散回区域的元。焦骸不着火，也就不散。
+sun_release_per_second = 0.1

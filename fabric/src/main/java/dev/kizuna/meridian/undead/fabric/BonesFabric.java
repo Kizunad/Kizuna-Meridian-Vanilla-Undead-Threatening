@@ -70,6 +70,7 @@ public final class BonesFabric {
         HumanDamage.registerTemplateDefaults(UndeadContent.BONES_TEMPLATE_ID, HumanContent.TEMPLATE_ID);
         VanillaDamageFabric.registerTemplateDefaults(UndeadContent.BONES_TEMPLATE_ID, HumanContent.TEMPLATE_ID);
         IncomingDamage.register(BonesFabric::boneMultiplier);
+        BonesShade.register();
     }
 
     public static boolean accepts(LivingEntity entity) {

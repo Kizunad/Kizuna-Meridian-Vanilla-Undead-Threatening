@@ -63,7 +63,7 @@ public final class BonesBodyTest {
     }
 
     @Test
-    public void ranksSetRealmFlameCapacityStartingQiAndAge() {
+    public void ranksSetRealmFlameCapacityEmptyFlameAndAge() {
         for (var rank : BonesRank.values()) {
             var body = born(rank);
             var validated = BodyProtobuf.fromMessage(body);
@@ -71,7 +71,9 @@ public final class BonesBodyTest {
             var flame = body.getStructure().getOrgansList().stream()
                     .filter(organ -> organ.getId().equals(UndeadContent.SOUL_FLAME)).findFirst().orElseThrow();
             assertEquals(rank.capacity() / QiDensity.FREE, flame.getVolumeCapacity(), 1e-9);
-            assertEquals(rank.name(), rank.startingQi(), validated.totalQi(), 1e-9);
+            // 魂火出生是空的，档里的那份元由宿主出生后从区域取。
+            assertEquals(rank.name(), 0, validated.totalQi(), 1e-9);
+            assertEquals(rank, BonesRank.ofCapacity(rank.capacity()).orElseThrow());
             assertEquals(BonesBody.AGE_YEARS * HumanBirth.SECONDS_PER_YEAR, body.getVitality().getAgeSeconds(), 0);
         }
     }

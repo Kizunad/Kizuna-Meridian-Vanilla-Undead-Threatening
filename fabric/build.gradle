@@ -11,6 +11,8 @@ dependencies {
     implementation libs.tomlj
     implementation libs.protobuf.java
     implementation('dev.kizuna.meridian.human:server') { transitive = false }
+    // 骨修聚阴经 Human 环境宿主的字节入口从区域取走、交回真元，要它的协议消息。
+    implementation('dev.kizuna.meridian.human:shared') { transitive = false }
     implementation('dev.kizuna.meridian.humanoid:fabric') { transitive = false }
     implementation('dev.kizuna.meridian.humanoid:server') { transitive = false }
     implementation('dev.kizuna.meridian.vanilla:fabric') { transitive = false }

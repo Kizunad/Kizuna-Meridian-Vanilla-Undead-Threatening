@@ -58,7 +58,12 @@ final class CorpseBodyEdits {
     }
 
     static Optional<Store> pearl(BodySnapshot body) {
-        return organ(body, UndeadContent.PEARL).filter(store -> store.state().getHp() > 0);
+        return intact(body, UndeadContent.PEARL);
+    }
+
+    /** 没坏的那个器官。 */
+    static Optional<Store> intact(BodySnapshot body, String organId) {
+        return organ(body, organId).filter(store -> store.state().getHp() > 0);
     }
 
     static Optional<Store> organ(BodySnapshot body, String organId) {
@@ -91,27 +96,32 @@ final class CorpseBodyEdits {
 
     /** 往尸丹里记一笔外来真元，装不下的不要；返回实际入丹的量。 */
     static double creditPearl(LivingEntity corpse, QiInventory gain) {
+        return creditOrgan(corpse, UndeadContent.PEARL, gain).totalQi();
+    }
+
+    /** 往一个存元的器官（尸丹、魂火）里记一笔外来真元，装不下的不要；返回实际记进去的那部分明细。 */
+    static QiInventory creditOrgan(LivingEntity entity, String organId, QiInventory gain) {
         if (gain.totalQi() < QiAccounting.MIN_TRANSFER_QI) {
-            return 0;
+            return QiInventory.empty();
         }
-        double[] credited = new double[1];
-        submit(corpse, body -> pearl(body).flatMap(store -> {
+        QiInventory[] credited = {QiInventory.empty()};
+        boolean committed = submit(entity, body -> intact(body, organId).flatMap(store -> {
             var fits = gain.take(Double.MAX_VALUE, store.roomVolume());
             if (fits.totalQi() < QiAccounting.MIN_TRANSFER_QI) {
                 return Optional.empty();
             }
-            credited[0] = fits.totalQi();
+            credited[0] = fits;
             return Optional.of(BodyActivity.newBuilder()
                     .addAccounts(change(store, QiAccounting.credit(store.buffer(), fits)))
                     .setIngestedQi(BodyProtobuf.toInventory(fits))
                     .build());
         }));
-        return credited[0];
+        return committed ? credited[0] : QiInventory.empty();
     }
 
     /** 从尸丹里付一笔维持费，不够就不付。 */
     static boolean debitPearl(LivingEntity corpse, double amount) {
-        return submit(corpse, body -> pearl(body).flatMap(store -> {
+        return submit(corpse, body -> intact(body, UndeadContent.PEARL).flatMap(store -> {
             var cargo = store.buffer().take(amount, Double.MAX_VALUE);
             if (cargo.totalQi() + QiAccounting.MIN_TRANSFER_QI < amount) {
                 return Optional.empty();
@@ -121,6 +131,23 @@ final class CorpseBodyEdits {
                     .setReleasedQi(BodyProtobuf.toInventory(cargo))
                     .build());
         }));
+    }
+
+    /** 从一个存元的器官里散出至多这么多元，交由宿主还给区域；返回实际散出的量，器官空了就散得少。 */
+    static double releaseFromOrgan(LivingEntity entity, String organId, double amount) {
+        double[] released = new double[1];
+        submit(entity, body -> intact(body, organId).flatMap(store -> {
+            var cargo = store.buffer().take(amount, Double.MAX_VALUE);
+            if (cargo.totalQi() < QiAccounting.MIN_TRANSFER_QI) {
+                return Optional.empty();
+            }
+            released[0] = cargo.totalQi();
+            return Optional.of(BodyActivity.newBuilder()
+                    .addAccounts(change(store, QiAccounting.debit(store.buffer(), cargo)))
+                    .setReleasedQi(BodyProtobuf.toInventory(cargo))
+                    .build());
+        }));
+        return released[0];
     }
 
     /**
