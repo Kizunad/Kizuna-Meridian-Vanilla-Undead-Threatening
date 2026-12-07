@@ -203,6 +203,8 @@ public final class BonesGameTest {
         mob.setPos(Vec3.atCenterOf(position));
         mob.finalizeSpawn(level, level.getCurrentDifficultyAt(position), reason, null);
         mob.setNoAi(true);
+        // 同 test.spawn：夹具常驻，免得远处的测试玩家让原版把它清掉。
+        mob.setPersistenceRequired();
         level.addFreshEntity(mob);
         return mob;
     }

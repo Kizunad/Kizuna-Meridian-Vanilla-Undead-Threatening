@@ -99,9 +99,8 @@ public final class UndeadLeapFabric {
 
     private static void unload(Entity entity) {
         if (entity instanceof LivingEntity living) {
-            if (TechniqueFabric.running()) {
-                TechniqueFabric.service().cancelOnUnload(entity.getUUID());
-            }
+            // 施放的卸载取消由功法框架在 tick 末统一收：卸载回调可能落在区块更新当中，这里同步取消会去查宿主、
+            // 同步载区块而崩服，也会把同一刻重载的同 UUID 新实体的宿主路由作废。这里只清本仓自己的状态。
             TechniqueLeaps.cancel(living);
             PENDING.remove(entity.getUUID());
             NEXT_DECISION.remove(entity.getUUID());
@@ -188,13 +187,16 @@ public final class UndeadLeapFabric {
         if (blocked || taken <= 0 || !(target instanceof Zombie)) {
             return;
         }
+        if (!TechniqueFabric.running()) {
+            return;
+        }
         TechniqueService service = TechniqueFabric.service();
         boolean pendingLeap = PENDING.containsKey(target.getUUID());
-        boolean activeCast = service != null && service.observe(target.getUUID())
+        boolean activeCast = service.observe(target.getUUID())
                 .flatMap(TechniqueService.Observation::cast)
                 .filter(forecast -> forecast.interruptible())
                 .isPresent();
-        if (service != null && (pendingLeap || activeCast)) {
+        if (pendingLeap || activeCast) {
             service.stagger(target.getUUID(),
                     new TechniqueService.Stagger(HIT_STAGGER_MILLIS, HIT_STAGGER_MOVEMENT));
         }

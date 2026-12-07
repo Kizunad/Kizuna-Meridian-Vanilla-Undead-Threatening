@@ -143,6 +143,35 @@ public final class CorpseSwordPaymentGameTest {
         test.succeed();
     }
 
+    @GameTest
+    public void handBuiltFixturesSurviveDistantPlayers(GameTestHelper test) throws Exception {
+        // 手搓入世的尸身不像 test.spawn 那样被标成常驻：同批别的用例登进远处的测试玩家时，
+        // 原版 checkDespawn 会当场把它清掉，后面读身体就崩服（12-03、12-05 两次）。
+        var swordsman = naturalSwordsman(test, HumanoidTier.TRUE_QI);
+        var commanded = spawn(test, EntityTypes.ZOMBIE);
+        var skeleton = BonesGameTest.skeleton(test, EntityTypes.SKELETON, EntitySpawnReason.COMMAND);
+        test.assertTrue(swordsman.isPersistenceRequired(), "自然出生的剑尸夹具没有常驻，远处有玩家就会被原版清掉");
+        test.assertTrue(commanded.isPersistenceRequired(), "CorpseTestBodies.add 的尸身没有常驻");
+        test.assertTrue(skeleton.isPersistenceRequired(), "BonesGameTest.skeleton 的骷髅没有常驻");
+        test.succeed();
+    }
+
+    @GameTest
+    public void missingBodyFailsTheTestInsteadOfTheServer(GameTestHelper test) {
+        // 尸身没了身体时读身体要走 GameTest 断言；抛别的异常会在 succeedWhen 里把整个测试服带崩。
+        var corpse = spawn(test, EntityTypes.ZOMBIE);
+        corpse.discard();
+        RuntimeException thrown = null;
+        try {
+            body(corpse);
+        } catch (RuntimeException failure) {
+            thrown = failure;
+        }
+        test.assertTrue(thrown instanceof net.minecraft.gametest.framework.GameTestAssertException,
+                "读不到身体时抛的不是 GameTest 断言：" + thrown);
+        test.succeed();
+    }
+
     private static void wound(BodySnapshot.Builder healthy) {
         // 从原生满血快照设置各部位相同的剩余比例。
         healthy.getPartStatesBuilderList().forEach(part -> part.setHp(part.getHp() * DYING));
@@ -161,6 +190,8 @@ public final class CorpseSwordPaymentGameTest {
             corpse.finalizeSpawn(level, level.getCurrentDifficultyAt(spawn), EntitySpawnReason.NATURAL, adult);
             corpse.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GOLDEN_SWORD));
             corpse.setNoGravity(true /* noGravity */);
+            // 自然出生不常驻；同批有测试玩家登在远处时原版会当场清掉它（12-03、12-05 崩服即此）。
+            corpse.setPersistenceRequired();
             level.addFreshEntity(corpse);
             CorpseBirthGameTest.assertBirthRank(test, body(corpse), tier);
             return corpse;

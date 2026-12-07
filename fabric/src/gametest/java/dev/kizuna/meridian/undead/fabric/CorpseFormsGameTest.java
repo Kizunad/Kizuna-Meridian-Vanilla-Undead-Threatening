@@ -12,6 +12,7 @@ import dev.kizuna.meridian.protocol.pb.BodyMessages.BodySnapshot;
 import dev.kizuna.meridian.protocol.pb.BodyMessages.Qi;
 import dev.kizuna.meridian.protocol.pb.BodyMessages.QiInventory;
 import dev.kizuna.meridian.protocol.pb.HealthMessages.DamageKind;
+import dev.kizuna.meridian.healing.fabric.HealingFabric;
 import dev.kizuna.meridian.technique.fabric.TechniqueFabric;
 import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages.CastOutcome;
 import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages.CastPhase;
@@ -69,6 +70,8 @@ public final class CorpseFormsGameTest {
     private static final double TORSO_HIT = 4;
     private static final float ARM_HIT = 30;
     private static final double EPSILON = 1e-6;
+    private static final java.util.Set<String> REJECTED_CASTS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static boolean REJECT_CHECK_ADDED;
     private static final double SPEED_TOLERANCE = 0.01;
     private static final int LINGER = 400;
 
@@ -219,7 +222,98 @@ public final class CorpseFormsGameTest {
         test.succeed();
     }
 
+    @GameTest(environment = MIDNIGHT, maxTicks = TIMEOUT)
+    public void reloadedCorpseKeepsInhaleStartedInTheUnloadTick(GameTestHelper test) {
+        // 区块卸载又载回同一具尸身、同一刻起了吸：卸载收尾交给功法框架在 tick 末做，不能在卸载回调里同步取消、
+        // 也不能把新实体的宿主路由作废，这一式要照常吸到肺里的元。
+        var corpse = hairy(test);
+        var villager = breather(test, corpse);
+        var before = body(villager);
+        landed(test, corpse).thenExecute(() -> {
+            var saved = CorpseTestBodies.save(corpse);
+            corpse.remove(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            var loaded = EntityTypes.ZOMBIE.create(test.getLevel(), EntitySpawnReason.LOAD);
+            CorpseTestBodies.load(loaded, saved);
+            test.assertTrue(test.getLevel().addFreshEntity(loaded), "未能重载原尸身");
+            loaded.setNoAi(true);
+            loaded.setOnGround(true);
+            var started = castOutcome(loaded, CorpseForms.INHALE, villager);
+            test.assertTrue(started.getPhase() == CastPhase.WARMUP, "重载后吸起不了式 " + started);
+        }).thenWaitUntil(() -> test.assertTrue(lungQi(body(villager)) < lungQi(before) - EPSILON,
+                "卸载那一刻重载后起的吸被取消了，肺里没被抽走"))
+                .thenSucceed();
+    }
+
+    @GameTest(environment = MIDNIGHT, maxTicks = TIMEOUT)
+    public void rejectedInhaleLeavesNoRecord(GameTestHelper test) {
+        // 吸在后面的检查里被拒，不会有收式事件，记下的这一次也要清掉，不能一直留在表里。
+        var corpse = hairy(test);
+        var villager = breather(test, corpse);
+        String castId = UUID.randomUUID().toString();
+        REJECTED_CASTS.add(castId);
+        if (!REJECT_CHECK_ADDED) {
+            REJECT_CHECK_ADDED = true;
+            TechniqueFabric.service().addCastCheck((entity, request) -> REJECTED_CASTS.contains(request.getCastId())
+                    ? Optional.of("测试拒绝") : Optional.empty());
+        }
+        landed(test, corpse).thenExecute(() -> {
+            var outcome = TechniqueFabric.service().cast(corpse.getUUID(),
+                    request(corpse, CorpseForms.INHALE, villager.getStringUUID(), castId));
+            test.assertTrue(outcome.getPhase() != CastPhase.WARMUP, "测试检查没拦住这次吸 " + outcome);
+        }).thenExecuteAfter(SETTLE, () -> {
+            REJECTED_CASTS.remove(castId);
+            test.assertTrue(!CorpseForms.tracksCast(castId), "被拒的吸仍记在表里");
+        }).thenSucceed();
+    }
+
+    @GameTest(environment = MIDNIGHT, maxTicks = TIMEOUT)
+    public void inhaleWithMalformedTargetIsRejectedNotThrown(GameTestHelper test) {
+        // 请求里的目标 ID 不是 UUID 时，吸的检查要拒掉这一次，不能把解析异常抛进施放流程。
+        var corpse = hairy(test);
+        landed(test, corpse).thenExecute(() -> {
+            String castId = UUID.randomUUID().toString();
+            CastOutcome outcome = null;
+            RuntimeException thrown = null;
+            try {
+                outcome = TechniqueFabric.service().cast(corpse.getUUID(),
+                        request(corpse, CorpseForms.INHALE, "not-a-uuid", castId));
+            } catch (RuntimeException failure) {
+                thrown = failure;
+            }
+            test.assertTrue(thrown == null, "目标 ID 不是 UUID 时施放检查抛了异常：" + thrown);
+            test.assertTrue(outcome.getPhase() != CastPhase.WARMUP, "目标 ID 坏了还起了吸 " + outcome);
+            test.assertTrue(!CorpseForms.tracksCast(castId), "目标坏掉的吸记进了表");
+        }).thenSucceed();
+    }
+
     // ---- 尸毒 ----
+
+    @GameTest(environment = MIDNIGHT, maxTicks = TIMEOUT)
+    public void venomHalvesHealingThatSkipsLivingEntityHeal(GameTestHelper test) {
+        // 饱食和和平模式回血直接调治疗附属的 heal，不经 LivingEntity.heal；尸毒也要让这条路只回一半，且不折两次。
+        var corpse = hairy(test);
+        var villager = victim(test, corpse);
+        var control = test.spawn(EntityTypes.VILLAGER, 0, CorpseTestBodies.SPAWN, 0);
+        double[] parts = new double[2];
+        landed(test, corpse).thenExecute(() -> {
+            var started = castOutcome(corpse, CorpseForms.VENOM, villager);
+            test.assertTrue(started.getPhase() == CastPhase.WARMUP, "尸毒起不了式 " + started);
+        }).thenWaitUntil(() -> test.assertTrue(villager.hasEffect(CorpseEffects.CORPSE_VENOM), "抓中了没上尸毒"))
+                .thenExecute(() -> {
+            CorpseTestBodies.damage(villager, CorpseTestBodies.part("chest"), WOUND, DamageKind.BLUNT);
+            CorpseTestBodies.damage(control, CorpseTestBodies.part("chest"), WOUND, DamageKind.BLUNT);
+        }).thenExecuteAfter(SECOND, () -> {
+            parts[0] = partSum(body(villager));
+            parts[1] = partSum(body(control));
+            HealingFabric.heal(villager, HealingFabric.inspect(villager).orElseThrow(), HEAL);
+            HealingFabric.heal(control, HealingFabric.inspect(control).orElseThrow(), HEAL);
+        }).thenExecuteAfter(SETTLE, () -> {
+            double poisonedGain = partSum(body(villager)) - parts[0];
+            double cleanGain = partSum(body(control)) - parts[1];
+            test.assertTrue(cleanGain > EPSILON && Math.abs(poisonedGain - cleanGain / 2) < cleanGain * 0.1,
+                    "尸毒没管到直调治疗附属的回血 " + poisonedGain + " / " + cleanGain);
+        }).thenSucceed();
+    }
 
     @GameTest(environment = MIDNIGHT, maxTicks = TIMEOUT)
     public void venomMarksTheWoundAndHalvesHealing(GameTestHelper test) {
@@ -352,6 +446,18 @@ public final class CorpseFormsGameTest {
 
     private static boolean cast(Zombie corpse, String technique, LivingEntity target) {
         return castOutcome(corpse, technique, target).getPhase() == CastPhase.WARMUP;
+    }
+
+    private static CastRequest request(Zombie corpse, String technique, String targetId, String castId) {
+        var definition = TechniqueFabric.service().registry().findLatest(technique).orElseThrow();
+        return CastRequest.newBuilder()
+                .setBodyId(body(corpse).getId())
+                .setTechnique(TechniqueReference.newBuilder()
+                        .setId(definition.getId())
+                        .setVersion(definition.getVersion()))
+                .setCastId(castId)
+                .setTargetId(targetId)
+                .build();
     }
 
     private static CastOutcome castOutcome(Zombie corpse, String technique, LivingEntity target) {

@@ -14,7 +14,9 @@ import java.util.OptionalDouble;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -36,12 +38,17 @@ final class CorpseTestBodies {
 
     static Zombie add(GameTestHelper test, Zombie entity) {
         entity.setPos(Vec3.atCenterOf(test.absolutePos(new BlockPos(SPAWN, SPAWN, SPAWN))));
+        // 同 test.spawn：夹具常驻，不然同批有测试玩家登在远处时会被原版 checkDespawn 清掉。
+        entity.setPersistenceRequired();
         test.getLevel().addFreshEntity(entity);
         return entity;
     }
 
     static BodySnapshot body(LivingEntity entity) {
-        return VanillaDamageFabric.inspectBody(entity).orElseThrow();
+        // 读不到身体走 GameTest 断言；在 succeedWhen 里抛别的异常会把整个测试服带崩。
+        return VanillaDamageFabric.inspectBody(entity).orElseThrow(() -> new GameTestAssertException(
+                Component.literal("读不到 " + entity.getType().toShortString() + " 的身体：存活 " + entity.isAlive()
+                        + "，移除原因 " + entity.getRemovalReason()), entity.tickCount));
     }
 
     static CompoundTag save(LivingEntity entity) {

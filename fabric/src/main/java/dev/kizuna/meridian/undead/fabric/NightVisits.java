@@ -162,6 +162,28 @@ public final class NightVisits extends SavedData {
                 ledger(level.getServer()).bind(zombie, level);
             }
         });
+        ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
+            // 区块卸载、跨维度不算结束；被清除或转化（溺尸化先丢弃原僵尸）就再也回不来，原签得结掉。
+            // 被杀走 AFTER_DEATH 已先结成 WON；本仓自己结签后再丢弃的，签已不在场，这里不再改。
+            if (entity instanceof Zombie zombie && zombie.entityTags().contains(TAG)
+                    && zombie.getRemovalReason() == Entity.RemovalReason.DISCARDED) {
+                var saved = level.getServer().overworld().getDataStorage().get(TYPE);
+                if (saved != null) {
+                    saved.vanished(zombie);
+                }
+            }
+        });
+    }
+
+    private void vanished(Zombie zombie) {
+        var claim = zombie.getAttached(CLAIM);
+        if (claim == null || !zombie.getUUID().equals(NightVisitRules.visitor(claim.ticket()))) {
+            return;
+        }
+        var visit = visits.get(claim.ticket());
+        if (visit != null && visit.status() == Status.PRESENT && visit.owner().equals(claim.owner())) {
+            store(new Visit(visit.ticket(), visit.owner(), visit.feet(), Status.ESCAPED));
+        }
     }
 
     private void bind(Zombie zombie, ServerLevel level) {

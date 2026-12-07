@@ -80,6 +80,28 @@ public final class NightVisitsGameTest {
         test.succeed();
     }
 
+    @GameTest
+    public void discardedVisitorClosesTicketAndFreesOwner(GameTestHelper test) {
+        // 夜访的僵尸被清除或转化（溺尸化同样是先丢弃原实体）后，原签要结掉，物主还能再领下一次夜访。
+        long before = test.getLevel().getOverworldClockTime();
+        try (var walker = Walker.login(test)) {
+            var player = walker.player();
+            var ticket = UUID.randomUUID();
+            var feet = feet(test, player);
+            var zombie = begin(test, player, ticket, feet);
+            zombie.discard();
+            test.assertTrue(NightVisits.status(player, ticket) == NightVisits.Status.ESCAPED,
+                    "僵尸被清除后原签仍挂着：" + NightVisits.status(player, ticket));
+            test.setTime(MIDNIGHT);
+            var next = UUID.randomUUID();
+            test.assertTrue(NightVisits.request(player, next, feet) == NightVisits.Status.PRESENT,
+                    "原签卡住，物主领不到下一次夜访");
+        } finally {
+            test.setTime(before);
+        }
+        test.succeed();
+    }
+
     private static BlockPos feet(GameTestHelper test, ServerPlayer player) {
         var feet = test.absolutePos(new BlockPos(1, 1, 1));
         test.getLevel().setBlockAndUpdate(feet.below(), Blocks.STONE.defaultBlockState());

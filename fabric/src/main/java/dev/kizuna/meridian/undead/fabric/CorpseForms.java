@@ -18,6 +18,7 @@ import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages.CastRequest;
 import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages.TechniqueReference;
 import dev.kizuna.meridian.technique.server.TechniqueCastEndReason;
 import dev.kizuna.meridian.technique.server.TechniqueCastEnded;
+import dev.kizuna.meridian.healing.fabric.HealingFabric;
 import dev.kizuna.meridian.technique.server.TechniqueService;
 import dev.kizuna.meridian.undead.server.NightVisitRules;
 import dev.kizuna.meridian.undead.server.UndeadContent;
@@ -137,6 +138,8 @@ public final class CorpseForms {
     private record Bath(Vec3 start, long since) { }
 
     private static final Map<String, Cast> CASTS = new HashMap<>();
+    /** 施放检查里记下、还没确认真起了式的吸：castId → 施放者。后面的检查拒掉时不会有收式事件，靠 tick 末核对清掉。 */
+    private static final Map<String, UUID> UNCONFIRMED = new HashMap<>();
     private static final Map<UUID, Hold> HOLDS = new HashMap<>();
     private static final Map<UUID, UUID> HOLDING = new HashMap<>();
     private static final Map<UUID, Wound> WOUNDS = new HashMap<>();
@@ -148,6 +151,8 @@ public final class CorpseForms {
     private CorpseForms() { }
 
     static void register() {
+        // 有身体的实体，所有治疗都经治疗附属的 heal；尸毒在那里折半一次。
+        HealingFabric.registerHealScale(entity -> entity.hasEffect(CorpseEffects.CORPSE_VENOM) ? VENOM_HEALING : 1);
         TechniqueFabric.SERVICE_STARTED.register(service -> {
             service.addCastEndListener(CorpseForms::castEnded);
             service.addCastCheck(CorpseForms::checkCast);
@@ -158,11 +163,41 @@ public final class CorpseForms {
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> clear());
     }
 
+    private static void confirmCasts() {
+        // 检查过了不等于起了式：tick 末看施放者当前的施放是不是这一次，不是就把记录删掉。
+        if (UNCONFIRMED.isEmpty() || !TechniqueFabric.running()) {
+            return;
+        }
+        var service = TechniqueFabric.service();
+        for (var entry : List.copyOf(UNCONFIRMED.entrySet())) {
+            UNCONFIRMED.remove(entry.getKey());
+            boolean live = service.observe(entry.getValue())
+                    .flatMap(TechniqueService.Observation::cast)
+                    .map(forecast -> forecast.active().getRequest().getCastId().equals(entry.getKey()))
+                    .orElse(false);
+            if (!live) {
+                CASTS.remove(entry.getKey());
+            }
+        }
+    }
+
+    /** 这次施放还记在表里没有；测试看被拒、目标无效的吸会不会留下记录。 */
+    static boolean tracksCast(String castId) {
+        return CASTS.containsKey(castId);
+    }
+
     private static Optional<String> checkCast(UUID entityId, CastRequest request) {
         // 吸要到起手完才结算，这里记下这一次施放吸的是谁；拜月只在夜里、头顶露天时起得了式。
         String technique = request.getTechnique().getId();
         if (technique.equals(INHALE) && !request.getTargetId().isEmpty()) {
-            CASTS.put(request.getCastId(), new Cast(INHALE, UUID.fromString(request.getTargetId())));
+            UUID target;
+            try {
+                target = UUID.fromString(request.getTargetId());
+            } catch (IllegalArgumentException malformed) {
+                return Optional.of("吸的目标无效");
+            }
+            CASTS.put(request.getCastId(), new Cast(INHALE, target));
+            UNCONFIRMED.put(request.getCastId(), entityId);
         }
         if (!technique.equals(MOON_BOW)) {
             return Optional.empty();
@@ -184,6 +219,7 @@ public final class CorpseForms {
 
     private static void clear() {
         CASTS.clear();
+        UNCONFIRMED.clear();
         HOLDS.clear();
         HOLDING.clear();
         WOUNDS.clear();
@@ -773,6 +809,7 @@ public final class CorpseForms {
     }
 
     private static void tick(MinecraftServer server) {
+        confirmCasts();
         // 掐和尸毒的对象可能是玩家，这里按记录逐个看；拜月和铜皮跟着僵尸自己的 10 刻节拍。
         for (var hold : List.copyOf(HOLDS.values())) {
             var level = (ServerLevel) hold.target.level();
