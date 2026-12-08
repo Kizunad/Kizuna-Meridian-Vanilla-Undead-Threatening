@@ -47,5 +47,12 @@
   "technique.meridian_undead.corpse_middle.studied.1": "听闻擒噬卷出自乱葬岗的枯骨怀中，字里行间皆是阴森怨气。",
   "technique.meridian_undead.corpse_middle.studied.2": "运劲擒拿锁喉之际，尸毒顺着指缝渗出，教人连喘息都成奢望。",
   "technique.meridian_undead.corpse_middle.studied.3": "吐纳间阴气直坠中脉，仿佛深吸一口，便能吞尽生人血气。",
-  "technique.meridian_undead.corpse_middle.studied.4": "练成此卷后，每逢阴雨便觉五指发僵，掌心总带着股腐朽腥气。"
+  "technique.meridian_undead.corpse_middle.studied.4": "练成此卷后，每逢阴雨便觉五指发僵，掌心总带着股腐朽腥气。",
+  "demo.meridian_undead.leap.stance": "用「纵」前先站进战斗架势",
+  "demo.meridian_undead.leap.label.prey": "扑到跟前",
+  "demo.meridian_undead.leap.press": "蓄一下力，朝准星前头的活物纵过去",
+  "demo.meridian_undead.leap.press.detail": "按%s先蓄 0.6 秒，接着朝准星前头的活物纵过去。",
+  "demo.meridian_undead.leap.note": "腿上没力的时候纵不起来",
+  "demo.meridian_undead.leap.note.detail": "最远有 6 格，能上 3 格、下 4 格。腿上没力就纵不起来，过 8 秒后就能再用。",
+  "demo.meridian_undead.leap.label.reach": "6 格内"
 }

@@ -47,5 +47,12 @@
   "technique.meridian_undead.corpse_middle.studied.1": "Rumor has it this scroll came from a skeleton in a mass grave, every stroke reeking of malice.",
   "technique.meridian_undead.corpse_middle.studied.2": "When my grip locks a throat, corpse venom seeps from my fingers, choking out every breath.",
   "technique.meridian_undead.corpse_middle.studied.3": "With each deep inhale, dark qi floods my core, hungry to drain the living dry.",
-  "technique.meridian_undead.corpse_middle.studied.4": "Since mastering this scroll, my fingers stiffen in the rain, carrying a faint scent of rot."
+  "technique.meridian_undead.corpse_middle.studied.4": "Since mastering this scroll, my fingers stiffen in the rain, carrying a faint scent of rot.",
+  "demo.meridian_undead.leap.stance": "Enter combat stance before Leap",
+  "demo.meridian_undead.leap.label.prey": "Lands beside it",
+  "demo.meridian_undead.leap.press": "Gather, then vault at living target",
+  "demo.meridian_undead.leap.press.detail": "Press %s to gather for 0.6 s, then vault at the living thing ahead of the crosshair.",
+  "demo.meridian_undead.leap.note": "You cannot vault with weak legs",
+  "demo.meridian_undead.leap.note.detail": "It reaches up to 6 blocks away, 3 up or 4 down. Weak legs cannot vault, and it is usable again after 8 s.",
+  "demo.meridian_undead.leap.label.reach": "Within 6 blocks"
 }
