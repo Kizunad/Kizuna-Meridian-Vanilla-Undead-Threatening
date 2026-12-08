@@ -42,6 +42,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.phys.Vec3;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** 尸身纵的服务端施放、定向飞行和尸种 AI。 */
 public final class UndeadLeapFabric {
@@ -56,10 +58,14 @@ public final class UndeadLeapFabric {
     private static final int MISS_RECOVERY_TICKS = 20;
     private static final AttachmentType<TierAtRevision> TIER = AttachmentRegistry.create(
             Identifier.parse("meridian_undead:leap_tier"));
+    /** 这只已因身体认领冲突记过警告；不存盘，重载后再冲突再记一次。 */
+    private static final AttachmentType<Boolean> CLAIM_CONFLICT_WARNED = AttachmentRegistry.create(
+            Identifier.parse("meridian_undead:leap_claim_conflict_warned"));
     private static final Map<UUID, Pending> PENDING = new HashMap<>();
     private static final Map<UUID, Long> NEXT_DECISION = new HashMap<>();
     private static final Map<UUID, Long> MISS_RECOVERY_END = new HashMap<>();
     private static final Set<String> CONTACTED_CASTS = new HashSet<>();
+    private static final Logger LOGGER = LoggerFactory.getLogger("meridian_undead");
     private static MinecraftServer currentServer;
 
     private record TierAtRevision(String bodyId, long revision, HumanoidTier tier) { }
@@ -401,15 +407,26 @@ public final class UndeadLeapFabric {
         return false;
     }
 
-    private static boolean directs(Mob mob) {
+    static boolean directs(Mob mob) {
         return mob instanceof Zombie && UndeadFabric.accepts(mob) && tier(mob) != HumanoidTier.MORTAL;
     }
 
     private static HumanoidTier tier(Mob mob) {
         // 用已绑定的本地快照校验版本，首次建身仍交给健康宿主。
-        BodySnapshot body = VanillaDamageFabric.existingMobBody(mob)
-                .or(() -> VanillaDamageFabric.inspectBody(mob))
-                .orElse(null);
+        BodySnapshot body;
+        try {
+            body = VanillaDamageFabric.existingMobBody(mob)
+                    .or(() -> VanillaDamageFabric.inspectBody(mob))
+                    .orElse(null);
+        } catch (VanillaDamageFabric.BodyClaimConflict conflict) {
+            // 两家宿主认领同一具身体：读不准境界，这只不起纵；同一只只记一次警告，不往上抛。
+            if (mob.getAttached(CLAIM_CONFLICT_WARNED) == null) {
+                mob.setAttached(CLAIM_CONFLICT_WARNED, Boolean.TRUE);
+                LOGGER.warn("身体认领冲突，这只尸身不起纵 {}", conflict.getMessage());
+            }
+            mob.removeAttached(TIER);
+            return HumanoidTier.MORTAL;
+        }
         if (body == null) {
             mob.removeAttached(TIER);
             return HumanoidTier.MORTAL;

@@ -24,6 +24,9 @@
       "dev.kizuna.meridian.undead.fabric.CorpseVanillaGameTest",
       "dev.kizuna.meridian.undead.fabric.BonesGameTest",
       "dev.kizuna.meridian.undead.fabric.BonesShadeGameTest"
+    ],
+    "meridian_health_host": [
+      "dev.kizuna.meridian.undead.fabric.LeapConflictHost"
     ]
   },
   "depends": {"meridian_undead": "*"}

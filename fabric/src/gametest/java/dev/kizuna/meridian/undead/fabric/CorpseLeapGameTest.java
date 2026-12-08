@@ -62,6 +62,26 @@ public final class CorpseLeapGameTest {
     }
 
     @GameTest(maxTicks = TEST_TIMEOUT_TICKS)
+    public void claimConflictSkipsLeapWithoutThrowing(GameTestHelper test) {
+        // 第二家宿主也认领这只游炁尸身：定纵只放弃这一只、不抛；撤回认领后照常能起纵。
+        Zombie actor = actor(test, EntityTypes.HUSK, ActorAi.DISABLED);
+        String id = actor.getStringUUID();
+        LeapConflictHost.claim(id, body(actor));
+        boolean directed;
+        int reads;
+        try {
+            directed = UndeadLeapFabric.directs(actor);
+        } finally {
+            reads = LeapConflictHost.release(id);
+        }
+        test.assertTrue(reads > 0, "定纵没有读到身体，冲突没有发生");
+        test.assertFalse(directed, "认领冲突时这只尸身不该起纵");
+        test.assertTrue(UndeadLeapFabric.directs(actor), "撤回认领后游炁尸身应当照常能起纵");
+        actor.discard();
+        test.succeed();
+    }
+
+    @GameTest(maxTicks = TEST_TIMEOUT_TICKS)
     public void targetMovingAfterWarmupIsMissed(GameTestHelper test) {
         Zombie actor = actor(test, EntityTypes.HUSK, ActorAi.DISABLED);
         LivingEntity target = target(test, actor, 7, 0);
