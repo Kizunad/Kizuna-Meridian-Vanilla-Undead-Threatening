@@ -13,8 +13,11 @@ import dev.kizuna.meridian.undead.server.UndeadContent;
 import dev.kizuna.meridian.vanilla.fabric.VanillaDamageFabric;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -77,13 +80,24 @@ final class BonesShade {
     /** 本次开服以来每个维度都真写了盘的完整存盘次数。 */
     private static long saves;
 
+    /** 只给 GameTest 用：这些骷髅由测试自己调 {@link #step}，扫描跳过，免得同一刻结算两次。 */
+    private static final Set<UUID> DRIVEN_BY_TEST = new HashSet<>();
+
     private BonesShade() { }
+
+    static void driveByTest(AbstractSkeleton skeleton) {
+        // 扫描和测试在同一刻都结算一次时，刚结完的那笔后面会紧跟着起一笔新的；测试要的是一刻一次。
+        DRIVEN_BY_TEST.add(skeleton.getUUID());
+    }
 
     static void register() {
         ServerTickEvents.END_LEVEL_TICK.register(BonesShade::tick);
         ServerEntityEvents.ENTITY_UNLOAD.register(BonesShade::unloaded);
         ServerLifecycleEvents.AFTER_SAVE.register((server, flush, force) -> saved(server, force));
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> saves = 0);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            saves = 0;
+            DRIVEN_BY_TEST.clear();
+        });
     }
 
     private static void saved(MinecraftServer server, boolean force) {
@@ -108,6 +122,9 @@ final class BonesShade {
         int slots = CYCLE_TICKS / SCAN_TICKS;
         for (var skeleton : level.getEntities(EntityTypeTest.forClass(AbstractSkeleton.class),
                 mob -> mob.isAlive() && BonesFabric.accepts(mob))) {
+            if (DRIVEN_BY_TEST.contains(skeleton.getUUID())) {
+                continue;
+            }
             if (Math.floorMod(skeleton.getUUID().hashCode() + slot, slots) != 0) {
                 continue;
             }
@@ -242,6 +259,7 @@ final class BonesShade {
                 || !entity.getRemovalReason().shouldDestroy()) {
             return;
         }
+        DRIVEN_BY_TEST.remove(skeleton.getUUID());
         try {
             // 死了的骷髅不会再重发：已记账的那些直接让 Human 忘（没确认的留在 Human，最多是几条去重记录）。
             skeleton.getAttachedOrElse(FORGET, List.<String>of()).forEach(BonesEnvironment::forget);

@@ -33,7 +33,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * 骨修第 2 刀：出生取元、聚阴、日晒、死后还元，都和区域对账。
  * 每条用例把骷髅放到远处一块只属于它的区域（强制加载那个区块），别的用例、别的生物碰不到那块区域的账，
- * 所以「区域 + 魂火」之和可以逐元核对（Human 默认账户和放回队列只在窗口之间暂存，等入账后再核）。结算直接调 BonesShade.step，不等错开的轮次。
+ * 所以「区域 + 魂火」之和可以逐元核对（Human 默认账户和放回队列只在窗口之间暂存，等入账后再核）。结算直接调 BonesShade.step，不等错开的轮次；这些骷髅登记成测试驱动，扫描不再结它们。
  */
 public final class BonesShadeGameTest {
     private static final Path CONFIG = FabricLoader.getInstance().getConfigDir().resolve("meridian-undead-bones.toml");
@@ -58,7 +58,7 @@ public final class BonesShadeGameTest {
             BonesGameTest.force(flat, HumanoidTier.WANDERING_QI);
             AbstractSkeleton skeleton;
             try {
-                skeleton = spawnAt(level, EntityTypes.SKELETON, EntitySpawnReason.NATURAL, at);
+                skeleton = drivenAt(level, EntityTypes.SKELETON, EntitySpawnReason.NATURAL, at);
             } finally {
                 BonesFabric.reloadConfig(CONFIG);
                 Files.deleteIfExists(flat);
@@ -97,7 +97,7 @@ public final class BonesShadeGameTest {
         var at = far(test, DARK_FAR, DARK_FAR);
         whenLoaded(test, at, () -> {
             box(level, at);
-            var skeleton = spawnAt(level, EntityTypes.SKELETON, EntitySpawnReason.COMMAND, at);
+            var skeleton = drivenAt(level, EntityTypes.SKELETON, EntitySpawnReason.COMMAND, at);
             helmet(skeleton);
             double before = regionQi(level, at);
             var lit = new AtomicReference<Double>();
@@ -139,7 +139,7 @@ public final class BonesShadeGameTest {
             BonesGameTest.force(flat, HumanoidTier.WANDERING_QI);
             AbstractSkeleton skeleton;
             try {
-                skeleton = spawnAt(level, EntityTypes.SKELETON, EntitySpawnReason.NATURAL, at);
+                skeleton = drivenAt(level, EntityTypes.SKELETON, EntitySpawnReason.NATURAL, at);
             } finally {
                 BonesFabric.reloadConfig(CONFIG);
                 Files.deleteIfExists(flat);
@@ -181,7 +181,7 @@ public final class BonesShadeGameTest {
         var at = far(test, REPLAY_FAR, -REPLAY_FAR);
         whenLoaded(test, at, () -> {
             box(level, at);
-            var first = spawnAt(level, EntityTypes.SKELETON, EntitySpawnReason.COMMAND, at);
+            var first = drivenAt(level, EntityTypes.SKELETON, EntitySpawnReason.COMMAND, at);
             helmet(first);
             double before = regionQi(level, at);
             var current = new AtomicReference<AbstractSkeleton>(first);
@@ -299,13 +299,28 @@ public final class BonesShadeGameTest {
         }
     }
 
+    private static AbstractSkeleton drivenAt(ServerLevel level, EntityType<? extends AbstractSkeleton> type,
+                                             EntitySpawnReason reason, BlockPos at) {
+        // 用例自己按 STEP_TICKS 调 BonesShade.step，扫描就不能再结这具：同一刻结两次，刚结完的那笔后面会紧跟着
+        // 起一笔新的。回滚用例里那笔新的跟着被丢弃的原骷髅一起没了，区域却扣了，「区域 + 魂火」差一笔聚阴（0.5）。
+        return spawnAt(level, type, reason, at, true /* drivenByTest */);
+    }
+
     private static AbstractSkeleton spawnAt(ServerLevel level, EntityType<? extends AbstractSkeleton> type,
                                             EntitySpawnReason reason, BlockPos at) {
+        return spawnAt(level, type, reason, at, false /* drivenByTest */);
+    }
+
+    private static AbstractSkeleton spawnAt(ServerLevel level, EntityType<? extends AbstractSkeleton> type,
+                                            EntitySpawnReason reason, BlockPos at, boolean drivenByTest) {
         var mob = type.create(level, reason);
         mob.setPos(Vec3.atBottomCenterOf(at));
         mob.finalizeSpawn(level, level.getCurrentDifficultyAt(at), reason, null);
         mob.setNoAi(true);
         mob.setPersistenceRequired();
+        if (drivenByTest) {
+            BonesShade.driveByTest(mob);
+        }
         level.addFreshEntity(mob);
         return mob;
     }
