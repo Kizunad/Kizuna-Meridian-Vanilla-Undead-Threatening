@@ -100,7 +100,7 @@ final class UndeadInspect {
         var definition = structure.getOrgansList().stream().filter(organ -> organ.getId().equals(UndeadContent.PEARL))
                 .findFirst().orElseThrow();
         double capacity = definition.getVolumeCapacity() * QiDensity.FREE;
-        return text.append(String.format(Locale.ROOT, "\n尸丹 HP %.2f，存元 %.2f / %.2f", pearl.getHp(), qi, capacity))
+        return text.append(String.format(Locale.ROOT, "\n尸丹生命值 %.2f，真元 %.2f / %.2f", pearl.getHp(), qi, capacity))
                 .toString();
     }
 }

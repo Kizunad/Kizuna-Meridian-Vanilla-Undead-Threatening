@@ -59,7 +59,7 @@ public final class CorpseScrollGameTest {
     public void lockedCorpseScrollExplainsOpeningRequirement(GameTestHelper test) {
         // 白僵的躯干和四肢经脉尚未开拓。
         var white = CorpseBirthGameTest.commanded(test, EntityTypes.HUSK, HumanoidTier.MORTAL);
-        assertRejected(test, white, "这具身体尚未达到此式的境界或开脉要求");
+        assertRejected(test, white, "这具身体未达到这一式的境界或开脉要求");
     }
 
     @GameTest

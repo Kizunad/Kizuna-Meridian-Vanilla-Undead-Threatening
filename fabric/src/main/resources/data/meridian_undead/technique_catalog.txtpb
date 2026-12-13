@@ -45,8 +45,8 @@ definitions {
   cooldown_millis: 8000
   presentation {
     icon_id: "meridian_undead:leap"
-    display_name: "纵"
-    description: "朽躯借腿脉一纵，扑向尚有温气的活物。"
+    display_name: "尸跃"
+    description: "借助足阳明胃经发力，向目标跃扑。"
   }
   effects {
     at_millis: 600
@@ -220,7 +220,7 @@ definitions {
   cooldown_millis: 12000
   presentation {
     icon_id: "meridian_undead:throttle"
-    display_name: "掐"
+    display_name: "锁喉"
     description: "两手掐住脖子不放：被掐的人走不动、跳不起，每口气都吃一道尸气。"
   }
   effects {
@@ -289,7 +289,7 @@ definitions {
   cooldown_millis: 15000
   presentation {
     icon_id: "meridian_undead:inhale"
-    display_name: "吸"
+    display_name: "夺气"
     description: "凑到面前张嘴一吸，把活人肺里的生气抽过来，进自己的尸丹。"
   }
   effects {

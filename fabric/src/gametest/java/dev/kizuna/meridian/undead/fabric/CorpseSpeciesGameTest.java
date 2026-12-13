@@ -56,7 +56,7 @@ public final class CorpseSpeciesGameTest {
         test.assertTrue(fresh.getOrganStatesList().stream().anyMatch(s -> s.getId().equals("corpse_pearl")),
                 "出生漏了尸丹");
         for (var organ : fresh.getOrganStatesList()) {
-            test.assertTrue(organ.hasBuffer() && organ.getBuffer().getEntriesCount() == 0, "器官缓存非显式空");
+            test.assertTrue(organ.hasBuffer() && organ.getBuffer().getEntriesCount() == 0, "器官暂存非显式空");
         }
         var structure = fresh.getStructure();
         for (var meridian : fresh.getMeridianStatesList()) {

@@ -229,10 +229,10 @@ public final class UndeadLeapFabric {
             return Optional.empty();
         }
         if (actor.getType() == EntityTypes.DROWNED && actor.isInWater()) {
-            return Optional.of("水中不可起纵");
+            return Optional.of("水中无法施展尸跃");
         }
         if (sunlightBlocksLeap(actor)) {
-            return Optional.of("日光下不可起纵");
+            return Optional.of("日光下无法施展尸跃");
         }
         Pending existing = PENDING.get(entityId);
         if (existing != null && existing.castId().equals(request.getCastId())) {
@@ -249,7 +249,7 @@ public final class UndeadLeapFabric {
         Vec3 target = targetPosition(actor);
         Optional<Pending> plan = plan(actor, profile, target, request.getCastId());
         if (plan.isEmpty()) {
-            return Optional.of("纵前方没有可落脚处");
+            return Optional.of("尸跃前方没有落脚处");
         }
         PENDING.put(entityId, plan.orElseThrow());
         TechniqueLeaps.lockDirectedActions(actor);

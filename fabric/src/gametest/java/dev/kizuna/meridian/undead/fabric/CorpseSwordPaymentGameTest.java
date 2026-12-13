@@ -68,7 +68,7 @@ public final class CorpseSwordPaymentGameTest {
             var request = cast.orElseThrow().active().getRequest();
             test.assertTrue(request.getTechnique().getId().equals(WIND)
                     && request.getTargetId().equals(target.getStringUUID()), "实际起式或目标错误 " + request);
-            test.assertTrue(balance == birthQi - WIND_PRICE, "绕应从尸丹扣 " + WIND_PRICE + " 元，起手后余 " + balance);
+            test.assertTrue(balance == birthQi - WIND_PRICE, "绕应从尸丹扣 " + WIND_PRICE + " 真元，起手后余 " + balance);
             assertEmptyChannels(test, after);
         });
     }

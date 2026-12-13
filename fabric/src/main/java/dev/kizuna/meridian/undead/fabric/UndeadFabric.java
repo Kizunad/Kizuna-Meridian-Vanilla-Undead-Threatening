@@ -307,7 +307,7 @@ public final class UndeadFabric implements ModInitializer, TechniqueAddonCostEnt
                 return Optional.empty();
             }
             if (entity.getType() != EntityTypes.HUSK && isDirectSunlight(entity)) {
-                return Optional.of("日光下不可起式");
+                return Optional.of("日光下无法施展招式");
             }
             return Optional.empty();
         }
