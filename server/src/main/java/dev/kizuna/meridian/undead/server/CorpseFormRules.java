@@ -18,6 +18,8 @@ public final class CorpseFormRules {
     public static final double INHALE_REACH = 2;
     /** 吸抽走肺里存量的比例。 */
     public static final double LUNG_SHARE = 0.2;
+    /** 吸：对方呼吸已乱（喘不匀）时，每片肺抽走的份额乘这么多。 */
+    public static final double WINDED_LUNG_MULTIPLIER = 2;
     /** 吸给肺的附伤，占尸身一拳的比例。 */
     public static final double INHALE_AFFLICTION = 0.2;
     /** 尸身一拳的原版伤害，和书的 arm_rules 底伤一致。 */

@@ -13,8 +13,12 @@ import dev.kizuna.meridian.protocol.pb.ActivityMessages.QiAccountChange;
 import dev.kizuna.meridian.protocol.pb.BodyMessages.BodySnapshot;
 import dev.kizuna.meridian.protocol.pb.HealthMessages.DamageKind;
 import dev.kizuna.meridian.technique.fabric.TechniqueFabric;
+import dev.kizuna.meridian.technique.fabric.world.TechniqueExploitScope;
 import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages.CastPhase;
 import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages.CastRequest;
+import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages.Exploit;
+import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages.ExploitCondition;
+import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages.ExploitState;
 import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages.TechniqueReference;
 import dev.kizuna.meridian.technique.server.TechniqueCastEndReason;
 import dev.kizuna.meridian.technique.server.TechniqueCastEnded;
@@ -66,6 +70,9 @@ public final class CorpseForms {
     static final String MOON_BOW = "meridian_undead:moon_bow";
     static final String THROTTLE = "meridian_undead:throttle";
     static final String INHALE = "meridian_undead:inhale";
+    /** 吸的接续：对方呼吸已乱，吸走的加倍。 */
+    static final Exploit INHALE_EXPLOIT = Exploit.newBuilder()
+            .addAny(ExploitCondition.newBuilder().setState(ExploitState.EXPLOIT_WINDED)).build();
     static final String VENOM = "meridian_undead:corpse_venom";
     private static final Identifier THROTTLE_HIT = Identifier.parse("meridian_undead:throttle");
     private static final Identifier VENOM_HIT = Identifier.parse("meridian_undead:corpse_venom");
@@ -651,18 +658,23 @@ public final class CorpseForms {
                 .stream().mapToDouble(lung -> lung.buffer().totalQi()).sum()).orElse(0.0);
     }
 
-    /** 吸到嘴：抽走对方每片完好的肺里两成真元进尸丹，肺吃一次附伤。 */
+    /** 吸到嘴：抽走对方每片完好的肺里两成真元进尸丹（对方呼吸已乱时加倍），肺吃一次附伤。 */
     static boolean inhale(Zombie corpse, LivingEntity target) {
         if (!target.isAlive() || target.level() != corpse.level() || !facing(corpse, target) || !breathing(target)) {
             return false;
         }
         var level = (ServerLevel) corpse.level();
+        double share = LUNG_SHARE;
+        if (TechniqueExploitScope.active(target, true, INHALE_EXPLOIT).isPresent()) {
+            share = Math.min(1, LUNG_SHARE * WINDED_LUNG_MULTIPLIER);
+        }
+        double lungShare = share;
         var drawn = new ArrayList<QiInventory>();
         CorpseBodyEdits.submit(target, body -> {
             var accounts = new ArrayList<QiAccountChange>();
             for (var lung : CorpseBodyEdits.intactOrgans(body, BREATHING)) {
                 var buffer = lung.buffer();
-                var cargo = buffer.takeProportionally(buffer.totalQi() * LUNG_SHARE, Double.MAX_VALUE);
+                var cargo = buffer.takeProportionally(buffer.totalQi() * lungShare, Double.MAX_VALUE);
                 if (cargo.totalQi() > EPSILON) {
                     accounts.add(CorpseBodyEdits.change(lung, QiAccounting.debit(buffer, cargo)));
                     drawn.add(cargo);

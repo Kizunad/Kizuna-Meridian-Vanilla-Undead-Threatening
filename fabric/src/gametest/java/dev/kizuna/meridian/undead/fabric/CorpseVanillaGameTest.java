@@ -29,7 +29,11 @@ public final class CorpseVanillaGameTest {
     private static final int FALL_HEIGHT = 8;
     private static final String NOON = "meridian_undead_test:noon";
     private static final int SUN_TICKS = 100;
-    private static final int TIMEOUT = 140;
+    /**
+     * 日晒点火是原版每刻掷一次（满光照下约 4%），固定等 100 刻再查，三只骷髅约 5% 会红；该着火的等到着了为止，
+     * 上限放到 600 刻（全部没着的机会小于百万分之一）。不该着火的仍在第 100 刻按固定刻数查。
+     */
+    private static final int SUN_LIMIT = 600;
     private static final double EPSILON = 0.0001;
 
     @GameTest
@@ -58,7 +62,7 @@ public final class CorpseVanillaGameTest {
     }
 
     // 日晒要看着 5 秒，放进固定正午的测试环境：默认批次里有别的用例把钟拨到夜里。
-    @GameTest(environment = NOON, maxTicks = TIMEOUT)
+    @GameTest(environment = NOON, maxTicks = SUN_LIMIT)
     public void sunFireHurtsZombieButSpareHusk(GameTestHelper test) {
         var zombie = spawn(test, EntityTypes.ZOMBIE);
         var husk = spawn(test, EntityTypes.HUSK);
@@ -66,15 +70,18 @@ public final class CorpseVanillaGameTest {
         husk.setNoAi(true /* noAi */);
         double healthy = hp(zombie);
         test.runAfterDelay(SUN_TICKS, () -> {
-            test.assertTrue(zombie.isOnFire() && hp(zombie) < healthy, "日晒未点燃僵尸并伤及尸身");
+            // 尸壳按固定刻数查；僵尸等到着了火、伤到尸身为止，其间尸壳一直不能着。
             test.assertTrue(!husk.isOnFire() && hp(husk) == healthy, "尸壳受到日晒火伤");
-            test.succeed();
+            test.succeedWhen(() -> {
+                test.assertTrue(!husk.isOnFire() && hp(husk) == healthy, "尸壳受到日晒火伤");
+                test.assertTrue(zombie.isOnFire() && hp(zombie) < healthy, "日晒未点燃僵尸并伤及尸身");
+            });
         });
     }
 
     // 骷髅五族登记成物种后只归 Humanoid 宿主认领。本仓 GameTest 装着全部正式的身体宿主（Human、Humanoid）
     // 和 Damage、Healing：每族先数一遍认领的宿主，再挨一刀、晒到着火，伤害同步不能因为双认领被拒。
-    @GameTest(environment = NOON, maxTicks = TIMEOUT)
+    @GameTest(environment = NOON, maxTicks = SUN_LIMIT)
     public void skeletonsStruckAndSunlitHaveExactlyOneHealthHost(GameTestHelper test) {
         var kinds = List.<EntityType<? extends AbstractSkeleton>>of(EntityTypes.SKELETON, EntityTypes.STRAY,
                 EntityTypes.BOGGED, EntityTypes.WITHER_SKELETON, EntityTypes.PARCHED);
@@ -92,15 +99,28 @@ public final class CorpseVanillaGameTest {
             return mob;
         }).toList();
         test.runAfterDelay(SUN_TICKS, () -> {
-            for (var mob : mobs) {
-                boolean burns = mob.getType() == EntityTypes.SKELETON || mob.getType() == EntityTypes.STRAY
-                        || mob.getType() == EntityTypes.BOGGED;
-                test.assertTrue(mob.isOnFire() == burns, mob.getType() + " 日晒着火不符：" + mob.isOnFire());
-                test.assertTrue(hosts.stream().filter(host -> claims(host, mob)).count() == 1,
-                        mob.getType() + " 晒过以后认领的宿主不是一个");
-            }
-            test.succeed();
+            // 不该着火的两族在第 100 刻按固定刻数查；该着火的三族等到着了为止，其间那两族一直不能着。
+            sunlit(test, mobs, hosts, false /* burning */);
+            test.succeedWhen(() -> {
+                sunlit(test, mobs, hosts, false /* burning */);
+                sunlit(test, mobs, hosts, true /* burning */);
+            });
         });
+    }
+
+    private static void sunlit(GameTestHelper test, List<AbstractSkeleton> mobs, List<BodyHealthHost> hosts,
+                               boolean burning) {
+        // 只查会着火（burning）或不会着火的那几族：着火与否对得上，认领的宿主仍只有一个。
+        for (var mob : mobs) {
+            boolean burns = mob.getType() == EntityTypes.SKELETON || mob.getType() == EntityTypes.STRAY
+                    || mob.getType() == EntityTypes.BOGGED;
+            if (burns != burning) {
+                continue;
+            }
+            test.assertTrue(mob.isOnFire() == burns, mob.getType() + " 日晒着火不符：" + mob.isOnFire());
+            test.assertTrue(hosts.stream().filter(host -> claims(host, mob)).count() == 1,
+                    mob.getType() + " 晒过以后认领的宿主不是一个");
+        }
     }
 
     private static boolean claims(BodyHealthHost host, LivingEntity mob) {

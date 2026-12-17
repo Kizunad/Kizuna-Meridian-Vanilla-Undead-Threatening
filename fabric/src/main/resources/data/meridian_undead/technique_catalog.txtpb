@@ -202,6 +202,13 @@ definitions {
     minimum_count: 1
     maximum_count: 1
   }
+  slots { id: "arm_muscles" module: TISSUE tags: "human:arm_muscle" minimum_count: 1 maximum_count: 6 }
+  body_scaling {
+    slot_ids: "arm_muscles"
+    ability: STRENGTH
+    minimum { value: 0.8 unit: RATIO }
+    maximum { value: 1.3 unit: RATIO }
+  }
   cost {
     qi {
       slot_id: "pearl"
@@ -245,6 +252,7 @@ definitions {
       last_strike: true
       dedup_group: "throttle"
       fixed_part_id: "neck"
+      shove { kind: SHOVE_PULL distance { value: 1 unit: METER } }
     }
   }
   movement_speed_multiplier: 0
@@ -362,6 +370,7 @@ definitions {
       knockback_when_blocked: false
       last_strike: true
       dedup_group: "corpse_venom"
+      placement { main: "arms" low: "torso" high: "head" }
     }
   }
   movement_speed_multiplier: 0.4

@@ -400,7 +400,7 @@ public final class CorpseFormsGameTest {
         return test.startSequence().thenWaitUntil(() -> test.assertTrue(corpse.onGround(), "尸身没落地"));
     }
 
-    private static Zombie hairy(GameTestHelper test) {
+    static Zombie hairy(GameTestHelper test) {
         // 毛僵：五条外脉和头上的督脉都通，六式都会；先关 AI，只走指令起式。
         var corpse = CorpseBirthGameTest.commanded(test, EntityTypes.ZOMBIE, HumanoidTier.TRUE_QI);
         corpse.setNoAi(true);
@@ -423,7 +423,7 @@ public final class CorpseFormsGameTest {
         return villager;
     }
 
-    private static Villager breather(GameTestHelper test, Zombie corpse) {
+    static Villager breather(GameTestHelper test, Zombie corpse) {
         // 经宿主的公开活动入口给村民每片肺记一点外来真元，和服丹入元同一条路。
         var villager = victim(test, corpse);
         boolean filled = CorpseBodyEdits.submit(villager, body -> {
@@ -525,7 +525,7 @@ public final class CorpseFormsGameTest {
                 .findFirst().orElseThrow().getHp();
     }
 
-    private static double lungQi(BodySnapshot body) {
+    static double lungQi(BodySnapshot body) {
         var lungs = body.getStructure().getOrgansList().stream()
                 .filter(organ -> organ.getTagsList().contains("human:breathing"))
                 .map(organ -> organ.getId()).toList();
