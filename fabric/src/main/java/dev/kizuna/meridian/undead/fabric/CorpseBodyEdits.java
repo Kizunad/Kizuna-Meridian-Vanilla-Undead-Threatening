@@ -2,7 +2,6 @@ package dev.kizuna.meridian.undead.fabric;
 
 import dev.kizuna.meridian.humanoid.fabric.HumanoidHealthHost;
 import dev.kizuna.meridian.protocol.BodyProtobuf;
-import dev.kizuna.meridian.protocol.HealthHostProtobuf;
 import dev.kizuna.meridian.protocol.pb.ActivityMessages.BodyActivity;
 import dev.kizuna.meridian.protocol.pb.ActivityMessages.QiAccountChange;
 import dev.kizuna.meridian.protocol.pb.BodyMessages.BodySnapshot;
@@ -215,8 +214,7 @@ final class CorpseBodyEdits {
                 .setSubjectId(corpse.getStringUUID())
                 .setEffect(envelope)
                 .build();
-        var reply = HealthHostProtobuf.decodeResponse(new HumanoidHealthHost().exchange(
-                HealthHostProtobuf.encodeRequest(request)));
-        return reply.hasBody();
+        // 走宿主的进程内对象入口，整份尸身不再编字节、解开。
+        return new HumanoidHealthHost().handle(request).hasBody();
     }
 }

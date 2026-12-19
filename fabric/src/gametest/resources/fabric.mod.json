@@ -22,6 +22,7 @@
       "dev.kizuna.meridian.undead.fabric.CorpseSpeciesGameTest",
       "dev.kizuna.meridian.undead.fabric.CorpseDamageGameTest",
       "dev.kizuna.meridian.undead.fabric.CorpseCombatGameTest",
+      "dev.kizuna.meridian.undead.fabric.CorpseBodyEditsGameTest",
       "dev.kizuna.meridian.undead.fabric.CorpseVanillaGameTest",
       "dev.kizuna.meridian.undead.fabric.BonesGameTest",
       "dev.kizuna.meridian.undead.fabric.BonesShadeGameTest"
