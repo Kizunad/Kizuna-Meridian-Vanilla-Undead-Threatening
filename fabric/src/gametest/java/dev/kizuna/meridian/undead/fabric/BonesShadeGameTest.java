@@ -16,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -146,7 +147,10 @@ public final class BonesShadeGameTest {
             }
             skeleton.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, TIMEOUT));
             double before = regionQi(level, at);
+            // 戴着头盔取元，取的途中不散；晒的那一轮才摘。
+            helmet(skeleton);
             var full = new AtomicReference<Double>();
+            var spilled = new AtomicReference<Double>();
             test.succeedWhen(() -> {
                 if (level.getGameTime() % STEP_TICKS == 0) {
                     BonesShade.step(skeleton, level);
@@ -154,16 +158,18 @@ public final class BonesShadeGameTest {
                 if (full.get() == null) {
                     test.assertTrue(skeleton.getAttached(BonesShade.PENDING) == null
                             && Math.abs(flameQi(skeleton) - BonesRank.WHITE.endowment()) < TOLERANCE, "出生的元还没取完");
-                    test.assertTrue(BonesShade.sunlit(skeleton), "正午露天的骷髅没被判成晒着");
                     full.set(flameQi(skeleton));
                     skeleton.setAttached(BonesShade.PENDING, BonesEnvironment.Take.fresh(
                             level.dimension().identifier().toString(), at.getX(), at.getZ(), IN_FLIGHT_QI));
+                    skeleton.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+                    // 原版日晒每次只有约 4% 判中；把这具骷髅的随机数拨到必中的种子，这一轮一定散元。
+                    skeleton.getRandom().setSeed(burningSeed());
                     BonesShade.step(skeleton, level);
-                    test.assertTrue(skeleton.getAttached(BonesShade.PENDING) != null, "挂上的取走当场就确认了，测不到在路上的情形");
-                    test.assertTrue(flameQi(skeleton) < full.get(), "有取走在路上时日晒没有散元");
+                    spilled.set(skeleton.getAttached(BonesShade.PENDING) == null ? 0 : full.get() - flameQi(skeleton));
                     helmet(skeleton);
-                    test.fail("晒过一轮，等在路上的取走结完、散回的元入账");
                 }
+                // 没散成的这一遍什么都没测到，必须红，不能当作过。
+                test.assertTrue(spilled.get() > TOLERANCE, "有取走在路上时日晒没有散元，或者那笔取走当场就确认了");
                 test.assertTrue(skeleton.getAttached(BonesShade.PENDING) == null, "在路上的取走还没结完");
                 double after = regionQi(level, at);
                 test.assertTrue(Math.abs(after + flameQi(skeleton) - before) < TOLERANCE,
@@ -247,7 +253,7 @@ public final class BonesShadeGameTest {
         });
     }
 
-    private static void whenLoaded(GameTestHelper test, BlockPos at, Start start) {
+    static void whenLoaded(GameTestHelper test, BlockPos at, Start start) {
         // 强制加载只是挂了票，区块里的实体要过几刻才可访问；在那之前放下的骷髅不会触发载入，挂不上骨身。
         // 照 CorpseBirthGameTest 的写法，先等那块地能跑实体，再开始用例本身。
         var level = test.getLevel();
@@ -267,11 +273,11 @@ public final class BonesShadeGameTest {
     }
 
     @FunctionalInterface
-    private interface Start {
+    interface Start {
         void run() throws Exception;
     }
 
-    private static BlockPos far(GameTestHelper test, int x, int z) {
+    static BlockPos far(GameTestHelper test, int x, int z) {
         // 强制加载远处那个区块，在测试的高度铺一块石台，骷髅站在上面。
         ServerLevel level = test.getLevel();
         int y = test.absolutePos(BlockPos.ZERO).getY() + 1;
@@ -325,6 +331,15 @@ public final class BonesShadeGameTest {
         return mob;
     }
 
+    private static long burningSeed() {
+        // 原版判定是 nextFloat() * 30 < (亮度 - 0.4) * 2，正午约 0.04；取第一个浮点数小于 0.01 的种子。
+        long seed = 0;
+        while (RandomSource.create(seed).nextFloat() >= 0.01F) {
+            seed++;
+        }
+        return seed;
+    }
+
     private static void helmet(AbstractSkeleton skeleton) {
         // 戴上头盔就不算晒着，出生取元和聚阴的账不会被日晒搅进来。
         skeleton.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
@@ -337,7 +352,7 @@ public final class BonesShadeGameTest {
                 .sum();
     }
 
-    private static double regionQi(ServerLevel level, BlockPos at) {
+    static double regionQi(ServerLevel level, BlockPos at) {
         return BonesEnvironment.regionQi(level.dimension().identifier().toString(), at.getX(), at.getZ())
                 .orElseThrow(() -> new IllegalStateException("主世界那块地没有区域"));
     }

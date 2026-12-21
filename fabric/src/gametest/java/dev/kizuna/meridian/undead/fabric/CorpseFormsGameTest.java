@@ -59,6 +59,9 @@ public final class CorpseFormsGameTest {
     private static final String MIDNIGHT = "meridian_undead_test:midnight";
     private static final String NOON = "meridian_undead_test:noon";
     private static final int TIMEOUT = 300;
+    /** 区域每 600 刻入一次账，等两个窗口还有余。 */
+    private static final int REGION_TIMEOUT = 2_400;
+    private static final int INHALE_FAR = -160_000;
     private static final int SETTLE = 2;
     private static final int SECOND = 20;
     private static final double FACING = 1.2;
@@ -182,6 +185,34 @@ public final class CorpseFormsGameTest {
                     "肺里没被抽走两成 " + drawn);
             test.assertTrue(pearlQi(body(corpse)) > ownBefore + EPSILON, "抽来的元没进尸丹");
         }).thenSucceed();
+    }
+
+    @GameTest(environment = MIDNIGHT, maxTicks = REGION_TIMEOUT)
+    public void inhaledQiIsNotMintedInTheRegion(GameTestHelper test) {
+        // 吸走的元进了尸丹，对方身体那边又放回了区域：尸丹这份要算作从区域拿的。两边都退场、账全结清以后，
+        // 区域只该多出测试灌进肺里的那些，不能再多一份被吸走的。
+        var level = test.getLevel();
+        var at = BonesShadeGameTest.far(test, INHALE_FAR, INHALE_FAR);
+        BonesShadeGameTest.whenLoaded(test, at, () -> {
+            double before = BonesShadeGameTest.regionQi(level, at);
+            var corpse = hairy(test);
+            corpse.setPos(net.minecraft.world.phys.Vec3.atBottomCenterOf(at));
+            var villager = breather(test, corpse);
+            // 灌进去的是外来的元，不是从区域拿的；出生自带的那些各自欠着区域，不算。
+            double injected = LUNG_QI * CorpseBodyEdits.intactOrgans(body(villager), "human:breathing").size();
+            double filled = lungQi(body(villager));
+            test.assertTrue(CorpseForms.inhale(corpse, villager), "吸没吸成");
+            double drawn = filled - lungQi(body(villager));
+            test.assertTrue(drawn > EPSILON, "肺里没被抽走");
+            double tolerance = drawn / 100;
+            corpse.discard();
+            villager.discard();
+            test.succeedWhen(() -> {
+                double after = BonesShadeGameTest.regionQi(level, at);
+                test.assertTrue(Math.abs(after - before - injected) < tolerance,
+                        "两边退场后区域多出的不等于灌进去的：多 " + (after - before) + "，灌了 " + injected);
+            });
+        });
     }
 
     @GameTest(environment = MIDNIGHT, maxTicks = TIMEOUT)

@@ -23,6 +23,7 @@ import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages.TechniqueRefe
 import dev.kizuna.meridian.technique.server.TechniqueCastEndReason;
 import dev.kizuna.meridian.technique.server.TechniqueCastEnded;
 import dev.kizuna.meridian.healing.fabric.HealingFabric;
+import dev.kizuna.meridian.humanoid.fabric.HumanoidRegionDebts;
 import dev.kizuna.meridian.technique.server.TechniqueService;
 import dev.kizuna.meridian.undead.server.NightVisitRules;
 import dev.kizuna.meridian.undead.server.UndeadContent;
@@ -670,7 +671,7 @@ public final class CorpseForms {
         }
         double lungShare = share;
         var drawn = new ArrayList<QiInventory>();
-        CorpseBodyEdits.submit(target, body -> {
+        boolean committed = CorpseBodyEdits.submit(target, body -> {
             var accounts = new ArrayList<QiAccountChange>();
             for (var lung : CorpseBodyEdits.intactOrgans(body, BREATHING)) {
                 var buffer = lung.buffer();
@@ -688,8 +689,9 @@ public final class CorpseForms {
                     .setReleasedQi(BodyProtobuf.toInventory(QiInventory.combine(drawn)))
                     .build());
         });
-        if (!drawn.isEmpty()) {
-            CorpseBodyEdits.creditPearl(corpse, QiInventory.combine(drawn));
+        if (committed && !drawn.isEmpty()) {
+            // 对方身体只能把元放回区域，进尸丹的这份就算从区域拿的：记成欠账逐笔还，区域才不会多出一份。
+            HumanoidRegionDebts.owe(corpse, CorpseBodyEdits.creditPearl(corpse, QiInventory.combine(drawn)));
         }
         afflict(level, target, corpse, INHALE_QI, "chest", BASE_STRIKE * INHALE_AFFLICTION);
         breathStream(level, target, corpse);
