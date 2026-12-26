@@ -12,6 +12,7 @@ import dev.kizuna.meridian.protocol.pb.ActivityMessages.BodyActivity;
 import dev.kizuna.meridian.protocol.pb.ActivityMessages.QiAccountChange;
 import dev.kizuna.meridian.protocol.pb.BodyMessages.BodySnapshot;
 import dev.kizuna.meridian.protocol.pb.HealthMessages.DamageKind;
+import dev.kizuna.meridian.sounds.MeridianSounds;
 import dev.kizuna.meridian.technique.fabric.TechniqueFabric;
 import dev.kizuna.meridian.technique.fabric.world.TechniqueExploitScope;
 import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages.CastPhase;
@@ -50,7 +51,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.damagesource.DamageType;
@@ -478,8 +478,9 @@ public final class CorpseForms {
             bath = new Bath(corpse.position(), now);
             BATHS.put(corpse.getUUID(), bath);
             MobAnimationServer.repeat(corpse, MOON_HOLD);
-            level.playSound(null, corpse.blockPosition(), SoundEvents.ZOMBIE_AMBIENT, SoundSource.HOSTILE,
-                    1, 0.6F);
+            level.playSound(null, corpse.blockPosition(),
+                    MeridianSounds.get("form.undead.bathing"), SoundSource.HOSTILE,
+                    1, 1);
         }
         boolean moved = corpse.position().distanceTo(bath.start()) > BATHING_DRIFT;
         if (moved || corpse.swinging || corpse.getTarget() != null || !night(level) || !openSky(corpse)) {
@@ -624,8 +625,8 @@ public final class CorpseForms {
     }
 
     private static void gasp(LivingEntity target) {
-        target.level().playSound(null, target.blockPosition(), SoundEvents.PLAYER_HURT_DROWN, SoundSource.HOSTILE,
-                1, 0.8F);
+        target.level().playSound(null, target.blockPosition(), MeridianSounds.get("body.choke"), SoundSource.HOSTILE,
+                1, 1);
     }
 
     // ---- 吸 ----
@@ -695,7 +696,8 @@ public final class CorpseForms {
         }
         afflict(level, target, corpse, INHALE_QI, "chest", BASE_STRIKE * INHALE_AFFLICTION);
         breathStream(level, target, corpse);
-        level.playSound(null, corpse.blockPosition(), SoundEvents.ZOMBIE_INFECT, SoundSource.HOSTILE, 1, 0.7F);
+        level.playSound(null, corpse.blockPosition(),
+                MeridianSounds.get("form.undead.swallow_breath"), SoundSource.HOSTILE, 1, 1);
         return true;
     }
 
@@ -763,8 +765,8 @@ public final class CorpseForms {
         if (!part.isEmpty()) {
             WOUNDS.put(target.getUUID(), new Wound(target, part));
         }
-        target.level().playSound(null, target.blockPosition(), SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR,
-                SoundSource.HOSTILE, 0.6F, 1.4F);
+        target.level().playSound(null, target.blockPosition(), MeridianSounds.get("form.undead.venom_set"),
+                SoundSource.HOSTILE, 0.6F, 1);
     }
 
     private static void corpseHurt(Zombie corpse, VanillaDamageFabric.DamageEvent event) {
@@ -886,7 +888,8 @@ public final class CorpseForms {
         level.sendParticles(flakes, corpse.getX(), corpse.getY() + corpse.getBbHeight() * 0.7, corpse.getZ(),
                 2, 0.25, 0.4, 0.25, 0);
         if (corpse.getDeltaMovement().horizontalDistanceSqr() > MOVING) {
-            level.playSound(null, corpse.blockPosition(), SoundEvents.COPPER_STEP, SoundSource.HOSTILE, 0.8F, 0.6F);
+            level.playSound(null, corpse.blockPosition(),
+                    MeridianSounds.get("form.undead.bronze_step"), SoundSource.HOSTILE, 0.8F, 1);
         }
     }
 }

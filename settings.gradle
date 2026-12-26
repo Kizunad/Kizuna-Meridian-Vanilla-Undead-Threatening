@@ -10,6 +10,8 @@ apply from: new File(rootDir.parentFile, 'Kizuna-Meridian-Mod-Framework/scripts/
 rootProject.name = 'kizuna-meridian-vanilla-undead-threatening'
 include 'server', 'fabric'
 
+// 通用音效库：声音事件按坐标引用。
+kizunaWorkspace.includeSource('sounds', ['': 'dev.kizuna.meridian.sounds:kizuna-meridian-sounds'])
 kizunaWorkspace.includeSource('framework', [
         server: ['local.meridian:server', 'dev.kizuna.meridian:server'],
         client: ['local.meridian:client', 'dev.kizuna.meridian:client']

@@ -8,6 +8,7 @@ dependencies {
     minecraft libs.minecraft
     implementation libs.fabric.loader
     implementation libs.fabric.api
+    compileOnly('dev.kizuna.meridian.sounds:kizuna-meridian-sounds') { transitive = false }
     implementation libs.tomlj
     implementation libs.protobuf.java
     implementation('dev.kizuna.meridian.human:server') { transitive = false }

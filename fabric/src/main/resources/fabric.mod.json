@@ -32,6 +32,7 @@
     "meridian_framework": "*",
     "meridian_human_host": "*",
     "meridian_technique": "*",
-    "kizuna_players_animation_mobs": "*"
+    "kizuna_players_animation_mobs": "*",
+    "meridian_sounds": "*"
   }
 }

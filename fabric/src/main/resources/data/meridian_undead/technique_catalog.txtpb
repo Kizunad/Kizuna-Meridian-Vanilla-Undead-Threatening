@@ -49,6 +49,13 @@ definitions {
     description: "借助足阳明胃经发力，向目标跃扑。"
   }
   effects {
+    at_millis: 550
+    sound {
+      sound_id: "meridian_sounds:form.undead.leap" anchor: CASTER
+      volume { value: 0.7 unit: RATIO } pitch { value: 1 unit: RATIO } pitch_jitter { value: 0.04 unit: RATIO }
+    }
+  }
+  effects {
     at_millis: 600
     status_benefit {
       id: "meridian_undead:leap"
@@ -122,6 +129,13 @@ definitions {
     presentation { id: "meridian_undead:undead_bronze_hide" duration: ONCE start_millis: 0 }
   }
   effects {
+    at_millis: 0
+    sound {
+      sound_id: "meridian_sounds:form.undead.bronze_hide" anchor: CASTER
+      volume { value: 0.7 unit: RATIO } pitch { value: 1 unit: RATIO } pitch_jitter { value: 0.04 unit: RATIO }
+    }
+  }
+  effects {
     at_millis: 500
     status_benefit {
       id: "meridian_undead:bronze_hide"
@@ -166,6 +180,13 @@ definitions {
   effects {
     at_millis: 0
     presentation { id: "meridian_undead:undead_moon_bow" duration: ONCE start_millis: 0 }
+  }
+  effects {
+    at_millis: 0
+    sound {
+      sound_id: "meridian_sounds:form.undead.moon_bow" anchor: CASTER
+      volume { value: 0.7 unit: RATIO } pitch { value: 1 unit: RATIO } pitch_jitter { value: 0.04 unit: RATIO }
+    }
   }
   effects {
     at_millis: 2000
@@ -233,6 +254,13 @@ definitions {
   effects {
     at_millis: 0
     presentation { id: "meridian_undead:undead_throttle" duration: ONCE start_millis: 0 }
+  }
+  effects {
+    at_millis: 400
+    sound {
+      sound_id: "meridian_sounds:form.undead.throttle" anchor: CASTER
+      volume { value: 0.7 unit: RATIO } pitch { value: 1 unit: RATIO } pitch_jitter { value: 0.04 unit: RATIO }
+    }
   }
   effects {
     at_millis: 700
@@ -304,6 +332,13 @@ definitions {
     at_millis: 0
     presentation { id: "meridian_undead:undead_inhale" duration: ONCE start_millis: 0 }
   }
+  effects {
+    at_millis: 0
+    sound {
+      sound_id: "meridian_sounds:form.undead.inhale" anchor: CASTER
+      volume { value: 0.7 unit: RATIO } pitch { value: 1 unit: RATIO } pitch_jitter { value: 0.04 unit: RATIO }
+    }
+  }
   movement_speed_multiplier: 0
 }
 
@@ -352,6 +387,13 @@ definitions {
   effects {
     at_millis: 0
     presentation { id: "meridian_undead:undead_corpse_venom" duration: ONCE start_millis: 0 }
+  }
+  effects {
+    at_millis: 550
+    sound {
+      sound_id: "meridian_sounds:form.undead.corpse_venom" anchor: CASTER
+      volume { value: 0.7 unit: RATIO } pitch { value: 1 unit: RATIO } pitch_jitter { value: 0.04 unit: RATIO }
+    }
   }
   effects {
     at_millis: 800
